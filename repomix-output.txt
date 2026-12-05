@@ -58,36 +58,56 @@ public/
       photo-08.jpg
       photo-09.jpg
       photo-10.jpg
+      WhatsApp Image 2026-11-18 at 10.49.30 PM.jpeg
+    videos/
+      video-01.mp4
+      video-02.mp4
+      video-03.mp4
+      video-04.mp4
+      video-05.mp4
+      video-06.mp4
+      video-07.mp4
+  og-banner.png
 src/
   components/
     games/
       CatchHeartsGame.jsx
       MemoryGame.jsx
       QuizGame.jsx
+    CoupleCorner.jsx
+    CuteCursor.jsx
+    DistanceBridgeCard.jsx
     FinalLetter.jsx
     FloatingPetals.jsx
     FooterAndSecret.jsx
     FooterAndSecrets.jsx
     GamesHub.jsx
+    GiftIntro.jsx
     HeroIntro.jsx
     InsideJokesBoard.jsx
     KawaiiMascot.jsx
+    LivingCinemaBackground.jsx
     MemoryGallery.jsx
     Navbar.jsx
     PlaylistSection.jsx
+    SecretChatPanel.jsx
     WiamMediaCarousel.jsx
   data/
+    backgroundMedia.js
     config.js
+    videos.js
   pages/
     HomePage.jsx
   styles/
     index.css
   utils/
     mediaStore.js
+    realtimeSync.js
     soundEngine.js
     storage.js
   App.jsx
   main.jsx
+.gitignore
 index.html
 package.json
 postcss.config.js
@@ -448,7 +468,7 @@ File: src/components/FinalLetter.jsx
 ================
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, MailOpen, Heart } from 'lucide-react';
+import { Heart, Sparkles, RotateCcw } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { SITE_CONFIG } from '../data/config';
 import { soundEngine } from '../utils/soundEngine';
@@ -459,51 +479,102 @@ export default function FinalLetter() {
   const handleOpen = () => {
     soundEngine.playSuccess();
     setOpened(true);
-    confetti({ particleCount: 70, spread: 70, origin: { y: 0.7 } });
+    confetti({
+      particleCount: 95,
+      spread: 85,
+      origin: { y: 0.68 },
+      colors: ['#f43f67', '#fda4b6', '#fbbf24', '#ffffff'],
+    });
   };
 
   return (
     <section id="letter" className="py-16 px-4 max-w-3xl mx-auto">
       {!opened ? (
+        /* Enveloppe fermée avec sceau de cire A & W */
         <motion.div
-          whileHover={{ scale: 1.02 }}
+          whileHover={{ scale: 1.02, y: -4 }}
+          whileTap={{ scale: 0.99 }}
           onClick={handleOpen}
-          className="cursor-pointer bg-gradient-to-br from-blush-100 via-white to-lavender rounded-3xl p-10 border-2 border-blush-300 shadow-xl text-center space-y-4"
+          className="cursor-pointer relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#2d0c1b]/80 via-[#3d1124]/80 to-[#1e0919]/80 backdrop-blur-xl border border-blush-300/35 shadow-2xl p-10 sm:p-14 text-center space-y-6"
         >
-          <div className="w-16 h-16 mx-auto rounded-full bg-blush-500 text-white flex items-center justify-center shadow-lg animate-bounce">
-            <Mail className="w-8 h-8" />
-          </div>
-          <h2 className="font-handwriting text-4xl font-bold text-rose-950">
-            Une enveloppe pour toi, {SITE_CONFIG.recipientName}
-          </h2>
-          <p className="text-sm text-rose-800/80">Clique pour ouvrir la lettre ✨</p>
-        </motion.div>
-      ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-3xl p-8 sm:p-12 border border-blush-200 shadow-xl space-y-6 relative"
-        >
-          <div className="flex items-center justify-between border-b border-blush-100 pb-4">
-            <span className="inline-flex items-center gap-2 text-blush-600 font-bold text-sm">
-              <MailOpen className="w-4 h-4" /> Lettre personnelle
+          {/* Rabat triangulaire stylisé en haut */}
+          <div
+            className="pointer-events-none absolute top-0 left-0 right-0 h-32 opacity-35"
+            style={{
+              background: 'linear-gradient(180deg, rgba(253,164,182,0.35) 0%, transparent 100%)',
+              clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+            }}
+          />
+
+          {/* Sceau de cire */}
+          <div className="relative mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-rose-600 via-red-700 to-rose-950 border-4 border-amber-300/60 shadow-2xl flex flex-col items-center justify-center animate-pulse">
+            <span className="font-handwriting text-2xl font-bold text-amber-200 tracking-wider">
+              A & W
             </span>
-            <Heart className="w-5 h-5 fill-blush-500 text-blush-500" />
+            <Heart className="w-3.5 h-3.5 fill-amber-200 text-amber-200 mt-0.5" />
           </div>
 
-          <h3 className="font-handwriting text-3xl sm:text-4xl font-bold text-rose-950">
+          <div className="space-y-2 relative z-10">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-amber-200/90">
+              <Sparkles className="w-3.5 h-3.5" /> Scellée pour {SITE_CONFIG.recipientName}
+            </span>
+            <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-white drop-shadow">
+              Pour Wiam
+            </h2>
+            <p className="text-xs sm:text-sm text-blush-200/85">
+              Clique pour lire
+            </p>
+          </div>
+        </motion.div>
+      ) : (
+        /* Lettre ouverte avec révélation progressive */
+        <motion.div
+          initial={{ opacity: 0, y: 40, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.65, ease: 'easeOut' }}
+          className="bg-black/50 backdrop-blur-xl rounded-[2.5rem] p-8 sm:p-12 border border-amber-200/30 shadow-2xl space-y-6 text-white relative"
+        >
+          <div className="flex items-center justify-between border-b border-white/15 pb-4">
+            <span className="inline-flex items-center gap-2 text-amber-200 font-bold text-xs uppercase tracking-widest">
+              <Sparkles className="w-4 h-4" /> Lettre officielle • 08/11/2026
+            </span>
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setOpened(false);
+              }}
+              className="inline-flex items-center gap-1 text-xs text-white/60 hover:text-white transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Refermer</span>
+            </button>
+          </div>
+
+          <h3 className="font-handwriting text-4xl sm:text-5xl font-bold text-blush-200">
             {SITE_CONFIG.finalLetter.salutation}
           </h3>
 
-          <div className="space-y-4 text-rose-900/90 leading-relaxed text-base">
+          <div className="space-y-4 text-white/95 leading-relaxed text-base sm:text-lg">
             {SITE_CONFIG.finalLetter.paragraphs.map((p, idx) => (
-              <p key={idx}>{p}</p>
+              <motion.p
+                key={idx}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25 + idx * 0.35, duration: 0.5 }}
+              >
+                {p}
+              </motion.p>
             ))}
           </div>
 
-          <p className="font-handwriting text-3xl font-bold text-blush-600 pt-4 text-right">
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 2.1 }}
+            className="font-handwriting text-3xl sm:text-4xl font-bold text-amber-200 pt-4 text-right"
+          >
             {SITE_CONFIG.finalLetter.signature}
-          </p>
+          </motion.p>
         </motion.div>
       )}
     </section>
@@ -514,32 +585,41 @@ export default function FinalLetter() {
 File: src/components/FloatingPetals.jsx
 ================
 import React from 'react';
+import { motion } from 'framer-motion';
 
-const PETALS = Array.from({ length: 14 }, (_, i) => ({
-  id: i,
-  left: `${(i * 7.3) % 100}%`,
-  delay: `${(i * 0.9) % 8}s`,
-  duration: `${8 + (i % 6)}s`,
-  size: `${14 + (i % 10)}px`,
-  emoji: ['🌸', '✨', '🌷', '💕', '🍃'][i % 5],
-}));
+const ITEMS = [
+  { id: 1, left: '6%', size: 14, duration: 16, delay: 0, symbol: '💗' },
+  { id: 2, left: '18%', size: 11, duration: 20, delay: 3, symbol: '✨' },
+  { id: 3, left: '32%', size: 15, duration: 18, delay: 6, symbol: '🌸' },
+  { id: 4, left: '48%', size: 12, duration: 22, delay: 2, symbol: '💕' },
+  { id: 5, left: '64%', size: 14, duration: 17, delay: 5, symbol: '✨' },
+  { id: 6, left: '79%', size: 15, duration: 19, delay: 1, symbol: '💖' },
+  { id: 7, left: '91%', size: 12, duration: 21, delay: 4, symbol: '🌸' },
+];
 
 export default function FloatingPetals() {
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
-      {PETALS.map((p) => (
-        <span
-          key={p.id}
-          style={{
-            left: p.left,
-            animationDelay: p.delay,
-            animationDuration: p.duration,
-            fontSize: p.size,
+    <div className="fixed inset-0 z-[1] pointer-events-none overflow-hidden select-none">
+      {ITEMS.map((item) => (
+        <motion.span
+          key={item.id}
+          initial={{ y: '105vh', opacity: 0 }}
+          animate={{
+            y: '-10vh',
+            opacity: [0, 0.45, 0.45, 0],
+            x: [0, 18, -14, 0],
           }}
-          className="absolute -top-10 opacity-40 animate-bounce"
+          transition={{
+            duration: item.duration,
+            delay: item.delay,
+            repeat: Infinity,
+            ease: 'linear',
+          }}
+          style={{ left: item.left, fontSize: `${item.size}px` }}
+          className="absolute"
         >
-          {p.emoji}
-        </span>
+          {item.symbol}
+        </motion.span>
       ))}
     </div>
   );
@@ -549,73 +629,274 @@ export default function FloatingPetals() {
 File: src/components/FooterAndSecret.jsx
 ================
 import React, { useState } from 'react';
-import { Lock, Unlock, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Lock,
+  Unlock,
+  Sparkles,
+  KeyRound,
+  HelpCircle,
+  Ticket,
+  Send,
+  CheckCircle2,
+  ShieldAlert,
+  Plane,
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { SITE_CONFIG } from '../data/config';
 import { getProgress, saveProgress } from '../utils/storage';
 import { soundEngine } from '../utils/soundEngine';
 
-export default function FooterAndSecret() {
+const HINTS = [
+  "Indice 1 : C'est une date gravée à jamais entre la France 🇫🇷 et le Maroc 🇲🇦.",
+  "Indice 2 : Écris-la en 8 chiffres collés (format JJMMAAAA).",
+  "Indice 3 : Le 8 novembre 2026... soit 08112026 ✨",
+];
+
+const WISH_OPTIONS = [
+  "🍽️ Un dîner romantique aux chandelles",
+  "✈️ Un week-end escapade surprise",
+  "🛍️ Une virée shopping 100% offerte",
+  "🌅 Une journée entière organisée selon mes envies",
+];
+
+export default function FooterAndSecret({ onReplayIntro }) {
   const [code, setCode] = useState('');
   const [unlocked, setUnlocked] = useState(() => getProgress().secretUnlocked || false);
-  const [error, setError] = useState(false);
+  const [selectedWish, setSelectedWish] = useState(() => getProgress().chosenWish || WISH_OPTIONS[0]);
+  const [customWish, setCustomWish] = useState('');
+  const [hintStep, setHintStep] = useState(0);
+  const [shake, setShake] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleUnlock = (e) => {
     e.preventDefault();
-    if (code.trim().toUpperCase() === SITE_CONFIG.secretCode.toUpperCase()) {
+    const cleaned = code.replace(/\s+/g, '').toUpperCase();
+    if (cleaned === SITE_CONFIG.secretCode.toUpperCase()) {
       soundEngine.playSuccess();
       setUnlocked(true);
-      setError(false);
+      setErrorMsg('');
       saveProgress({ secretUnlocked: true });
-      confetti({ particleCount: 100, spread: 90, origin: { y: 0.8 } });
+      confetti({
+        particleCount: 130,
+        spread: 100,
+        origin: { y: 0.75 },
+        colors: ['#fbbf24', '#f43f67', '#fda4b6', '#ffffff'],
+      });
     } else {
       soundEngine.playError();
-      setError(true);
+      setShake(true);
+      setErrorMsg('Combinaison refusée par le coffre… essaie encore, ma Lova 🔐');
+      setTimeout(() => setShake(false), 500);
     }
   };
 
-  return (
-    <footer className="mt-16 border-t border-blush-200/70 bg-white/70 backdrop-blur-sm py-12 px-4">
-      <div className="max-w-xl mx-auto text-center space-y-6">
-        {!unlocked ? (
-          <div className="bg-blush-50/80 border border-blush-200 rounded-3xl p-6 space-y-3">
-            <div className="inline-flex items-center gap-2 text-blush-600 font-bold text-sm">
-              <Lock className="w-4 h-4" /> Coffre Secret
-            </div>
-            <p className="text-xs text-rose-800/80">
-              Entre le mot de passe secret pour débloquer le vœu bonus (indice : {SITE_CONFIG.secretCode})
-            </p>
-            <form onSubmit={handleSubmit} className="flex gap-2 max-w-xs mx-auto">
-              <input
-                type="text"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Code secret..."
-                className="flex-1 px-4 py-2 rounded-full border border-blush-300 text-sm focus:outline-none focus:border-blush-500"
-              />
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-full bg-blush-500 hover:bg-blush-600 text-white text-sm font-bold transition"
-              >
-                Ouvrir
-              </button>
-            </form>
-            {error && <p className="text-xs font-semibold text-red-500">Code incorrect, réessaie ✨</p>}
-          </div>
-        ) : (
-          <div className="bg-gradient-to-r from-blush-100 to-lavender border border-blush-300 rounded-3xl p-6 space-y-2">
-            <div className="inline-flex items-center gap-1.5 text-blush-600 font-bold text-sm">
-              <Unlock className="w-4 h-4" /> Bon pour un vœu spécial <Sparkles className="w-4 h-4" />
-            </div>
-            <p className="text-sm font-semibold text-rose-950">
-              Félicitations {SITE_CONFIG.recipientName} ! Ce ticket est valable pour une sortie, un restaurant ou une surprise de ton choix à 100% 🎟️💖
-            </p>
-          </div>
-        )}
+  const finalWishText = customWish.trim() || selectedWish;
 
-        <p className="text-xs text-rose-800/60 font-medium">
-          Fait avec tout mon cœur rien que pour {SITE_CONFIG.recipientName} ✨
-        </p>
+  const handleSaveWish = (wish) => {
+    soundEngine.playPop();
+    setSelectedWish(wish);
+    setCustomWish('');
+    saveProgress({ chosenWish: wish });
+  };
+
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Coucou Ahmed 💖 J'ai ouvert le Coffre Secret sur notre site ! Voici mon vœu officiel : "${finalWishText}" 🎟️✨`
+  )}`;
+
+  return (
+    <footer className="mt-16 py-14 px-4">
+      <div className="max-w-2xl mx-auto space-y-8">
+        <AnimatePresence mode="wait">
+          {!unlocked ? (
+            /* ÉTAT VERROUILLÉ : Coffre-fort interactif avec cadran et indices */
+            <motion.div
+              key="vault-locked"
+              animate={shake ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
+              transition={{ duration: 0.45 }}
+              className="relative overflow-hidden rounded-[2.5rem] bg-black/45 backdrop-blur-xl border border-amber-300/35 p-8 sm:p-10 shadow-2xl text-center space-y-6 text-white"
+            >
+              {/* Halo doré subtil */}
+              <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-amber-400/15 blur-3xl" />
+
+              <div className="relative inline-flex flex-col items-center">
+                <motion.div
+                  whileHover={{ rotate: [0, -8, 8, 0] }}
+                  className="w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-rose-600 p-[2px] shadow-xl shadow-amber-500/20"
+                >
+                  <div className="w-full h-full rounded-full bg-[#1d0812] flex items-center justify-center">
+                    <Lock className="w-9 h-9 text-amber-300" />
+                  </div>
+                </motion.div>
+                <span className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold uppercase tracking-widest">
+                  <KeyRound className="w-3.5 h-3.5" /> Coffre-Fort Privé
+                </span>
+              </div>
+
+              <div className="space-y-2 max-w-md mx-auto">
+                <h3 className="font-handwriting text-4xl font-bold text-white">
+                  Le Trésor Secret de {SITE_CONFIG.recipientName}
+                </h3>
+                <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+                  Un privilège spécial est enfermé ici. Entre la combinaison secrète à 8 chiffres pour forcer la serrure.
+                </p>
+              </div>
+
+              {/* Formulaire de combinaison */}
+              <form onSubmit={handleUnlock} className="max-w-sm mx-auto space-y-3">
+                <input
+                  type="text"
+                  maxLength={12}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="• • • • • • • •"
+                  className="w-full text-center tracking-[0.35em] font-mono text-lg font-bold px-5 py-3.5 rounded-2xl bg-black/50 border-2 border-amber-300/40 focus:border-amber-300 text-amber-100 placeholder-white/30 focus:outline-none transition"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-blush-500 hover:brightness-110 text-rose-950 font-extrabold text-sm shadow-lg shadow-amber-500/25 transition transform hover:-translate-y-0.5"
+                >
+                  Déverrouiller le coffre ✨
+                </button>
+              </form>
+
+              {errorMsg && (
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-300 bg-rose-500/20 px-4 py-2 rounded-full border border-rose-400/30">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>{errorMsg}</span>
+                </p>
+              )}
+
+              {/* Système d'indices progressifs */}
+              <div className="pt-2 border-t border-white/10 space-y-2">
+                {hintStep > 0 && (
+                  <p className="text-xs text-amber-200/95 font-medium bg-amber-400/10 rounded-2xl px-4 py-2.5 border border-amber-300/20">
+                    {HINTS[hintStep - 1]}
+                  </p>
+                )}
+                {hintStep < HINTS.length && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playPop();
+                      setHintStep((s) => s + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-white/70 hover:text-amber-200 transition"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    <span>
+                      {hintStep === 0 ? "Besoin d'un indice ?" : `Indice suivant (${hintStep}/${HINTS.length})`}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          ) : (
+            /* ÉTAT DÉVERROUILLÉ : Billet d'Or VIP + Sélecteur de Vœu + Envoi WhatsApp */
+            <motion.div
+              key="vault-unlocked"
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 180, damping: 18 }}
+              className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#2a0c19]/90 via-[#3b1223]/90 to-[#1f0a1d]/90 backdrop-blur-xl border-2 border-amber-300/60 p-6 sm:p-10 shadow-2xl text-white space-y-6"
+            >
+              <div className="flex items-center justify-between border-b border-amber-300/25 pb-4">
+                <span className="inline-flex items-center gap-2 text-amber-300 text-xs font-extrabold uppercase tracking-widest">
+                  <Unlock className="w-4 h-4" /> Coffre Ouvert • Pass VIP
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-blush-200">
+                  <Plane className="w-3.5 h-3.5" /> Casablanca 🇲🇦 ↔ Lyon 🇫🇷
+                </span>
+              </div>
+
+              {/* Ticket d'Or */}
+              <div className="rounded-3xl bg-gradient-to-r from-amber-200 via-amber-100 to-rose-100 text-rose-950 p-6 shadow-xl border border-amber-400 relative">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-800">
+                    <Ticket className="w-4 h-4" /> Golden Ticket #08112026
+                  </span>
+                  <Sparkles className="w-5 h-5 text-blush-600" />
+                </div>
+                <h3 className="font-handwriting text-3xl sm:text-4xl font-bold text-rose-950 mb-1">
+                  Bon pour un Vœu Illimité 💖
+                </h3>
+                <p className="text-xs sm:text-sm text-rose-900/85 font-medium">
+                  Valable à 100 % pour <strong>{SITE_CONFIG.recipientName}</strong>, payable immédiatement par <strong>{SITE_CONFIG.senderName}</strong> dès nos prochaines retrouvailles.
+                </p>
+              </div>
+
+              {/* Choix interactif du vœu */}
+              <div className="space-y-3 text-left">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                  1. Choisis ton vœu officiel :
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {WISH_OPTIONS.map((wish) => {
+                    const active = !customWish && selectedWish === wish;
+                    return (
+                      <button
+                        key={wish}
+                        type="button"
+                        onClick={() => handleSaveWish(wish)}
+                        className={`text-left px-4 py-3 rounded-2xl border text-xs sm:text-sm font-semibold transition flex items-center justify-between gap-2 ${
+                          active
+                            ? 'bg-amber-400/25 border-amber-300 text-white shadow'
+                            : 'bg-black/30 border-white/15 text-white/80 hover:bg-black/45'
+                        }`}
+                      >
+                        <span>{wish}</span>
+                        {active && <CheckCircle2 className="w-4 h-4 text-amber-300 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <input
+                  type="text"
+                  value={customWish}
+                  onChange={(e) => {
+                    setCustomWish(e.target.value);
+                    saveProgress({ chosenWish: e.target.value });
+                  }}
+                  placeholder="Ou écris ton propre vœu sur-mesure ici..."
+                  className="w-full px-4 py-2.5 rounded-2xl bg-black/35 border border-white/20 text-sm text-white placeholder-white/45 focus:outline-none focus:border-amber-300"
+                />
+              </div>
+
+              {/* Bouton d'envoi direct à Ahmed sur WhatsApp */}
+              <div className="pt-2 text-center">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => soundEngine.playSuccess()}
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 py-3.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 text-rose-950 font-extrabold text-sm shadow-lg transition transform hover:-translate-y-0.5"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>Valider et envoyer mon vœu à Ahmed</span>
+                </a>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Liens de pied de page */}
+        <div className="text-center space-y-3 bg-black/30 backdrop-blur-md border border-white/15 rounded-3xl py-5 px-4">
+          {onReplayIntro && (
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                onReplayIntro();
+              }}
+              className="text-xs font-bold text-blush-200 hover:text-white underline underline-offset-4"
+            >
+              🌷 Revoir la surprise d'ouverture
+            </button>
+          )}
+          <p className="text-xs text-white/75 font-medium">
+            Fait avec tout mon cœur par {SITE_CONFIG.senderName} pour {SITE_CONFIG.recipientName} ✨
+          </p>
+        </div>
       </div>
     </footer>
   );
@@ -646,17 +927,17 @@ export default function GamesHub() {
   const [activeTab, setActiveTab] = useState('hearts');
 
   return (
-    <section id="games" className="py-16 px-4 max-w-3xl mx-auto">
-      <div className="text-center mb-8">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-500 mb-2">
-          <Gamepad2 className="w-4 h-4" /> Espace Détente
-        </span>
-        <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-rose-950">
-          Petits jeux pour Wiam
-        </h2>
-      </div>
+    <section id="games" className="py-14 px-4 max-w-3xl mx-auto">
+      <div className="bg-black/35 backdrop-blur-md rounded-[2.5rem] p-6 sm:p-8 border border-white/20 shadow-2xl">
+        <div className="text-center mb-6">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-300 mb-1">
+            <Gamepad2 className="w-4 h-4" /> Espace Détente
+          </span>
+          <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-white drop-shadow">
+            Petits jeux pour Wiam
+          </h2>
+        </div>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush-200 shadow-lg">
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           {TABS.map((tab) => (
             <button
@@ -668,7 +949,7 @@ export default function GamesHub() {
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition ${
                 activeTab === tab.id
                   ? 'bg-blush-500 text-white shadow'
-                  : 'bg-blush-50 text-rose-800 hover:bg-blush-100'
+                  : 'bg-white/15 text-white hover:bg-white/25'
               }`}
             >
               {tab.label}
@@ -676,11 +957,157 @@ export default function GamesHub() {
           ))}
         </div>
 
-        {activeTab === 'hearts' && <CatchHeartsGame />}
-        {activeTab === 'memory' && <MemoryGame />}
-        {activeTab === 'quiz' && <QuizGame />}
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-4 sm:p-6">
+          {activeTab === 'hearts' && <CatchHeartsGame />}
+          {activeTab === 'memory' && <MemoryGame />}
+          {activeTab === 'quiz' && <QuizGame />}
+        </div>
       </div>
     </section>
+  );
+}
+
+================
+File: src/components/GiftIntro.jsx
+================
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, ShieldQuestion } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { SITE_CONFIG } from '../data/config';
+import { soundEngine } from '../utils/soundEngine';
+
+const DODGE_STEPS = [
+  {
+    subtitle: "Un lien inconnu t'a menée ici. Tu es sûre de vouloir voir ce qu'il y a derrière ?",
+    btnLabel: "Oui, ouvrir",
+  },
+  {
+    subtitle: "Raté. Trop lente 👀",
+    btnLabel: "Par ici →",
+  },
+  {
+    subtitle: "ANAYA AWAH… tu pensais vraiment que ce serait aussi simple ?",
+    btnLabel: "Attrape-moi",
+  },
+  {
+    subtitle: "MAYMKANCH ! Une future psy devrait anticiper mes mouvements 🧠",
+    btnLabel: "Encore raté",
+  },
+  {
+    subtitle: "Presque… un dernier effort et je te laisse passer.",
+    btnLabel: "Juste là !",
+  },
+];
+
+export default function GiftIntro({ onFinish }) {
+  const [dodgeCount, setDodgeCount] = useState(0);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const maxDodges = DODGE_STEPS.length;
+  const isCaught = dodgeCount >= maxDodges;
+
+  const triggerDodge = () => {
+    if (isCaught) return;
+    soundEngine.playPop();
+
+    const nextCount = dodgeCount + 1;
+    setDodgeCount(nextCount);
+
+    if (nextCount >= maxDodges) {
+      soundEngine.playSuccess();
+      confetti({
+        particleCount: 70,
+        spread: 65,
+        origin: { y: 0.55 },
+        colors: ['#f43f67', '#fda4b6', '#ffffff'],
+      });
+      return;
+    }
+
+    const rangeX = Math.min(220, window.innerWidth * 0.3);
+    const rangeY = Math.min(150, window.innerHeight * 0.22);
+
+    let nextX = (Math.random() * 2 - 1) * rangeX;
+    let nextY = (Math.random() * 2 - 1) * rangeY;
+
+    if (Math.hypot(nextX - pos.x, nextY - pos.y) < 90) {
+      nextX = -pos.x || rangeX * 0.7;
+      nextY = -pos.y || -rangeY * 0.6;
+    }
+
+    setPos({ x: nextX, y: nextY });
+  };
+
+  const currentStep = DODGE_STEPS[Math.min(dodgeCount, maxDodges - 1)];
+
+  return (
+    <motion.div
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.6, ease: 'easeInOut' } }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 bg-[#0b0509] text-white select-none overflow-hidden"
+    >
+      <div className="pointer-events-none absolute w-[420px] h-[420px] rounded-full bg-blush-500/10 blur-[120px]" />
+
+      <div className="relative z-10 max-w-md w-full text-center space-y-8">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[11px] font-mono uppercase tracking-widest text-white/60">
+          <ShieldQuestion className="w-3.5 h-3.5 text-blush-400" />
+          <span>{isCaught ? 'Accès autorisé ✨' : `Vérification • ${dodgeCount}/${maxDodges}`}</span>
+        </div>
+
+        <div className="space-y-3 min-h-[110px] flex flex-col justify-center">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            {isCaught
+              ? `Bon d’accord ${SITE_CONFIG.recipientName}, tu m’as eu.`
+              : `Salut ${SITE_CONFIG.recipientName}.`}
+          </h1>
+
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={isCaught ? 'caught' : dodgeCount}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+              className="text-sm sm:text-base text-white/75 leading-relaxed"
+            >
+              {isCaught
+                ? "Tu n'étais pas censée savoir ce que je préparais… mais maintenant que tu es là, entre."
+                : currentStep.subtitle}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+
+        <div className="relative h-32 flex items-center justify-center">
+          {!isCaught ? (
+            <motion.button
+              type="button"
+              animate={{ x: pos.x, y: pos.y }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+              onMouseEnter={triggerDodge}
+              onClick={triggerDodge}
+              className="px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/25 text-white text-sm font-semibold shadow-lg backdrop-blur-md cursor-pointer"
+            >
+              {currentStep.btnLabel}
+            </motion.button>
+          ) : (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              onClick={() => {
+                soundEngine.playSuccess();
+                onFinish();
+              }}
+              className="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:brightness-110 text-white text-sm sm:text-base font-bold shadow-[0_0_35px_rgba(244,63,103,0.45)] transition transform hover:scale-105"
+            >
+              <span>Voir ce que j’ai fait pour toi</span>
+              <ArrowRight className="w-4 h-4" />
+            </motion.button>
+          )}
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
@@ -689,7 +1116,7 @@ File: src/components/HeroIntro.jsx
 ================
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, ArrowDown, CalendarHeart, Plane } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import { SITE_CONFIG } from '../data/config';
 import { soundEngine } from '../utils/soundEngine';
 
@@ -701,47 +1128,33 @@ export default function HeroIntro() {
   }, []);
 
   return (
-    <section className="relative pt-14 pb-20 px-4 text-center max-w-4xl mx-auto">
+    <section className="relative pt-20 pb-12 px-4 max-w-3xl mx-auto text-center">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7 }}
-        className="space-y-6"
+        transition={{ duration: 0.6 }}
+        className="space-y-5"
       >
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blush-100 border border-blush-200 text-blush-600 text-xs sm:text-sm font-semibold shadow-sm">
-          <Plane className="w-4 h-4" />
-          <span>{SITE_CONFIG.hero.badge}</span>
-        </div>
+        <p className="text-xs font-mono uppercase tracking-[0.25em] text-blush-300/90">
+          Casablanca 🇲🇦 ↔ Lyon 🇫🇷 • {daysOfficial} jours depuis le 08.11.2026
+        </p>
 
-        <h1 className="font-handwriting text-5xl sm:text-6xl md:text-7xl font-bold text-rose-950 leading-tight">
+        <h1 className="font-handwriting text-5xl sm:text-7xl font-bold text-white leading-tight drop-shadow">
           {SITE_CONFIG.hero.headline}
         </h1>
 
-        <p className="text-base sm:text-lg text-rose-800/85 max-w-2xl mx-auto leading-relaxed">
+        <p className="text-sm sm:text-base text-white/75 max-w-xl mx-auto leading-relaxed">
           {SITE_CONFIG.hero.subheadline}
         </p>
 
-        <div className="flex flex-wrap justify-center gap-3">
-          <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-white/90 border border-blush-200 shadow-sm text-rose-900 text-sm font-semibold">
-            <CalendarHeart className="w-5 h-5 text-blush-500" />
-            <span>
-              Officiels depuis le <strong className="text-blush-600">8 nov. 2026</strong> ({daysOfficial} jours ✨)
-            </span>
-          </div>
-          <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-lavender/70 border border-purple-200 text-purple-900 text-xs sm:text-sm font-semibold">
-            <Sparkles className="w-4 h-4 text-purple-600" />
-            <span>Par {SITE_CONFIG.senderName} pour sa Lova</span>
-          </div>
-        </div>
-
-        <div className="pt-2">
+        <div className="pt-3">
           <a
-            href="#memories"
+            href="#live-memories"
             onClick={() => soundEngine.playPop()}
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:from-blush-600 hover:to-pink-600 text-white font-bold shadow-lg shadow-blush-300/50 transition transform hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white text-xs sm:text-sm font-semibold transition"
           >
-            <span>{SITE_CONFIG.hero.ctaText}</span>
-            <ArrowDown className="w-4 h-4" />
+            <span>Explorer</span>
+            <ArrowDown className="w-4 h-4 text-blush-300" />
           </a>
         </div>
       </motion.div>
@@ -760,30 +1173,32 @@ import { soundEngine } from '../utils/soundEngine';
 
 export default function InsideJokesBoard() {
   return (
-    <section id="jokes" className="py-16 px-4 max-w-5xl mx-auto">
-      <div className="text-center mb-10">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-500 mb-2">
-          <MessageCircleHeart className="w-4 h-4" /> Complicité
-        </span>
-        <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-rose-950">
-          Nos petits délires privés
-        </h2>
-      </div>
+    <section id="jokes" className="py-14 px-4 max-w-5xl mx-auto">
+      <div className="bg-black/35 backdrop-blur-md border border-white/20 rounded-[2.5rem] p-6 sm:p-10 shadow-2xl">
+        <div className="text-center mb-8">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-300 mb-2">
+            <MessageCircleHeart className="w-4 h-4" /> Complicité
+          </span>
+          <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-white drop-shadow">
+            Nos petits délires privés
+          </h2>
+        </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        {SITE_CONFIG.insideJokes.map((joke, i) => (
-          <motion.div
-            key={joke.id}
-            whileHover={{ scale: 1.02, rotate: i % 2 === 0 ? -0.6 : 0.6 }}
-            onClick={() => soundEngine.playPop()}
-            className="cursor-pointer bg-white/90 border-2 border-dashed border-blush-300 rounded-3xl p-6 shadow-sm hover:shadow-md transition"
-          >
-            <span className="inline-block px-3 py-1 rounded-full bg-lavender text-purple-700 text-xs font-bold mb-3">
-              #{joke.tag}
-            </span>
-            <p className="text-rose-950 font-semibold leading-relaxed">{joke.text}</p>
-          </motion.div>
-        ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {SITE_CONFIG.insideJokes.map((joke, i) => (
+            <motion.div
+              key={joke.id}
+              whileHover={{ scale: 1.02, rotate: i % 2 === 0 ? -0.6 : 0.6 }}
+              onClick={() => soundEngine.playPop()}
+              className="cursor-pointer bg-black/35 backdrop-blur-md border border-dashed border-blush-300/50 rounded-3xl p-6 shadow-lg hover:bg-black/45 transition"
+            >
+              <span className="inline-block px-3 py-1 rounded-full bg-blush-500/30 border border-blush-300/40 text-blush-200 text-xs font-bold mb-3">
+                #{joke.tag}
+              </span>
+              <p className="text-white/95 font-semibold leading-relaxed">{joke.text}</p>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -853,155 +1268,173 @@ export default function KawaiiMascot() {
 }
 
 ================
-File: src/components/MemoryGallery.jsx
+File: src/components/LivingCinemaBackground.jsx
 ================
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Heart, RotateCw, X } from 'lucide-react';
-import { SITE_CONFIG } from '../data/config';
-import { soundEngine } from '../utils/soundEngine';
+import React, { useEffect, useRef } from 'react';
 
-function PolaroidCard({ item, index, onZoom }) {
-  const [imgError, setImgError] = useState(false);
-  const [flipped, setFlipped] = useState(false);
-  const [liked, setLiked] = useState(false);
+export default function LivingCinemaBackground({ mode = 'digital' }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animId;
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    const mouse = { x: width * 0.5, y: height * 0.45, targetX: width * 0.5, targetY: height * 0.45 };
+    let scrollY = window.scrollY || 0;
+
+    const handleResize = () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+
+    const handleMouseMove = (e) => {
+      mouse.targetX = e.clientX;
+      mouse.targetY = e.clientY;
+    };
+
+    const handleScroll = () => {
+      scrollY = window.scrollY || 0;
+    };
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    // Particules lumineuses subtiles
+    const particles = Array.from({ length: 58 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: (Math.random() - 0.5) * 0.25,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    let t = 0;
+
+    const render = () => {
+      t += mode === 'digital' ? 0.014 : 0.006;
+      mouse.x += (mouse.targetX - mouse.x) * 0.05;
+      mouse.y += (mouse.targetY - mouse.y) * 0.05;
+
+      // Dégradé profond romantique
+      const bgGrad = ctx.createRadialGradient(
+        mouse.x,
+        mouse.y,
+        40,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.9
+      );
+      bgGrad.addColorStop(0, mode === 'digital' ? '#240b18' : '#1b0912');
+      bgGrad.addColorStop(0.55, '#13060e');
+      bgGrad.addColorStop(1, '#090308');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const intensity = mode === 'digital' ? 1 : 0.45;
+
+      // 1. Grille numérique pointillée à faible contraste
+      const spacing = 46;
+      const offsetX = (mouse.x - width * 0.5) * 0.02;
+      const offsetY = ((mouse.y - height * 0.5) * 0.02 - scrollY * 0.08) % spacing;
+
+      ctx.fillStyle = `rgba(253, 164, 182, ${0.07 * intensity})`;
+      for (let gx = offsetX % spacing; gx < width; gx += spacing) {
+        for (let gy = offsetY; gy < height; gy += spacing) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 2. Anneaux orbitaux reliant Casablanca & Lyon
+      const cx = width * 0.5 + (mouse.x - width * 0.5) * 0.03;
+      const cy = height * 0.46 + (mouse.y - height * 0.5) * 0.03;
+      const baseRadius = Math.min(width, height) * 0.34;
+
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * (0.15 + i * 0.08) * (i % 2 === 0 ? 1 : -1));
+        ctx.strokeStyle = `rgba(244, 63, 103, ${(0.11 - i * 0.025) * intensity})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, baseRadius + i * 52, (baseRadius + i * 52) * 0.52, 0.25 * i, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Point lumineux orbital
+        const orbAngle = t * (0.7 - i * 0.15) + i * 2;
+        const ox = Math.cos(orbAngle) * (baseRadius + i * 52);
+        const oy = Math.sin(orbAngle) * (baseRadius + i * 52) * 0.52;
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.45 * intensity})`;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. Ondes harmoniques (battement de cœur digital)
+      for (let w = 0; w < 2; w++) {
+        ctx.beginPath();
+        ctx.strokeStyle =
+          w === 0
+            ? `rgba(244, 63, 103, ${0.14 * intensity})`
+            : `rgba(232, 121, 249, ${0.09 * intensity})`;
+        ctx.lineWidth = 1.25;
+
+        const baseY = height * (0.52 + w * 0.14);
+        for (let x = 0; x <= width; x += 12) {
+          const distMouse = Math.abs(x - mouse.x);
+          const boost = Math.max(0, 1 - distMouse / 260) * 18;
+          const y =
+            baseY +
+            Math.sin(x * 0.008 + t * 1.6 + w) * (14 + boost) +
+            Math.cos(x * 0.02 - t * 2.1) * 6;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // 4. Particules flottantes
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+
+        const alpha = (0.2 + 0.25 * Math.sin(t * 2 + p.phase)) * intensity;
+        ctx.fillStyle = `rgba(253, 164, 182, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      animId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [mode]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: (index % 3) * 0.1 }}
-      className="bg-white rounded-3xl p-4 border border-blush-200/80 shadow-md hover:shadow-xl transition flex flex-col justify-between"
-    >
-      {!flipped ? (
-        <div>
-          <div
-            onClick={() => !imgError && onZoom(item)}
-            className={`relative h-64 rounded-2xl overflow-hidden bg-gradient-to-br from-blush-100 via-lavender to-blush-50 flex items-center justify-center mb-4 ${
-              !imgError ? 'cursor-zoom-in' : ''
-            }`}
-          >
-            {!imgError ? (
-              <img
-                src={item.image}
-                alt={item.title}
-                onError={() => setImgError(true)}
-                className="w-full h-full object-cover hover:scale-105 transition duration-500"
-              />
-            ) : (
-              <div className="text-center p-4">
-                <span className="text-5xl block mb-2">{item.emoji}</span>
-                <span className="text-xs font-semibold text-blush-600 block">
-                  Photo #{item.id} prête
-                </span>
-                <span className="text-[11px] text-rose-700/70">
-                  Place-la dans public{item.image}
-                </span>
-              </div>
-            )}
-            <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/90 backdrop-blur-sm text-xs font-bold text-blush-600 shadow-sm">
-              {item.date}
-            </span>
-          </div>
-
-          <h3 className="text-base font-bold text-rose-950 mb-1 flex items-center gap-2">
-            <span>{item.emoji}</span>
-            <span>{item.title}</span>
-          </h3>
-          <p className="text-xs sm:text-sm text-rose-800/80 leading-relaxed">{item.description}</p>
-        </div>
-      ) : (
-        <div className="h-64 rounded-2xl bg-blush-50/90 border border-dashed border-blush-300 p-6 flex flex-col items-center justify-center text-center mb-4">
-          <span className="text-3xl mb-3">💌</span>
-          <p className="font-handwriting text-2xl text-rose-950 leading-snug">
-            « {item.backNote} »
-          </p>
-        </div>
-      )}
-
-      <div className="pt-3 mt-3 border-t border-blush-100 flex items-center justify-between">
-        <button
-          onClick={() => {
-            soundEngine.playPop();
-            setFlipped(!flipped);
-          }}
-          className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 hover:text-blush-600 transition"
-        >
-          <RotateCw className="w-3.5 h-3.5" />
-          <span>{flipped ? 'Voir la photo' : 'Mot au verso'}</span>
-        </button>
-
-        <button
-          onClick={() => {
-            soundEngine.playPop();
-            setLiked(!liked);
-          }}
-          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition ${
-            liked ? 'bg-blush-500 text-white' : 'bg-blush-50 text-blush-600 hover:bg-blush-100'
-          }`}
-        >
-          <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-white' : ''}`} />
-          <span>{liked ? 'Aimé' : 'Cœur'}</span>
-        </button>
-      </div>
-    </motion.div>
-  );
-}
-
-export default function MemoryGallery() {
-  const [zoomed, setZoomed] = useState(null);
-
-  return (
-    <section id="memories" className="py-16 px-4 max-w-6xl mx-auto">
-      <div className="text-center mb-10">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-500 mb-2">
-          <Camera className="w-4 h-4" /> Nos 10 Polaroids
-        </span>
-        <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-rose-950">
-          Notre galerie de souvenirs
-        </h2>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {SITE_CONFIG.memories.map((item, idx) => (
-          <PolaroidCard key={item.id} item={item} index={idx} onZoom={setZoomed} />
-        ))}
-      </div>
-
-      <AnimatePresence>
-        {zoomed && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setZoomed(null)}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-3xl p-4 max-w-lg w-full space-y-3 relative"
-            >
-              <button
-                onClick={() => setZoomed(null)}
-                className="absolute top-6 right-6 w-9 h-9 rounded-full bg-white/90 text-rose-950 flex items-center justify-center shadow"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <img
-                src={zoomed.image}
-                alt={zoomed.title}
-                className="w-full max-h-[70vh] object-contain rounded-2xl bg-blush-50"
-              />
-              <div className="text-center px-2 pb-1">
-                <h3 className="font-bold text-rose-950">{zoomed.title}</h3>
-                <p className="text-xs text-rose-800/80">{zoomed.backNote}</p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </section>
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 z-0 pointer-events-none select-none"
+    />
   );
 }
 
@@ -1009,11 +1442,47 @@ export default function MemoryGallery() {
 File: src/components/Navbar.jsx
 ================
 import React, { useState } from 'react';
-import { Heart, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Heart,
+  Volume2,
+  VolumeX,
+  Sparkles,
+  Activity,
+  MessageSquareHeart,
+  MousePointerClick,
+  Film,
+  Compass,
+  CalendarHeart,
+  Music,
+  Gamepad2,
+  Mail,
+  Home,
+  Menu,
+  X,
+} from 'lucide-react';
 import { SITE_CONFIG } from '../data/config';
 import { soundEngine } from '../utils/soundEngine';
 
-export default function Navbar() {
+const NAV_ITEMS = [
+  { href: '#', label: 'Accueil', icon: Home, accent: 'text-blush-300' },
+  { href: '#live-memories', label: 'Vidéos 16:9', icon: Film, accent: 'text-pink-300' },
+  { href: '#memories', label: 'Constellation', icon: Compass, accent: 'text-purple-300' },
+  { href: '#couple-hq', label: 'QG Couple', icon: CalendarHeart, accent: 'text-amber-300' },
+  { href: '#playlist', label: 'Spotify', icon: Music, accent: 'text-emerald-300' },
+  { href: '#games', label: 'Mini-Jeux', icon: Gamepad2, accent: 'text-sky-300' },
+  { href: '#letter', label: 'Lettre', icon: Mail, accent: 'text-rose-300' },
+];
+
+export default function Navbar({
+  bgMode,
+  onToggleBgMode,
+  onOpenSecretChat,
+  cuteCursor,
+  onToggleCuteCursor,
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [muted, setMuted] = useState(false);
 
   const toggleMute = () => {
@@ -1023,510 +1492,240 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-md bg-cream/80 border-b border-blush-200/70">
-      <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+    <>
+      <motion.aside
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        animate={{ width: hovered ? 228 : 62 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        className="hidden lg:flex fixed left-3 top-1/2 -translate-y-1/2 z-40 flex-col justify-between py-4 px-2.5 rounded-[2rem] bg-[#160710]/80 hover:bg-[#1a0813]/92 backdrop-blur-2xl border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.65)] text-white overflow-hidden select-none"
+      >
         <a
           href="#"
           onClick={() => soundEngine.playPop()}
-          className="flex items-center gap-2 font-handwriting text-2xl font-bold text-blush-600"
+          className="flex items-center gap-3 px-2 py-2 rounded-2xl hover:bg-white/10 transition"
         >
-          <Heart className="w-5 h-5 fill-blush-500 text-blush-500 animate-pulse" />
-          <span>{SITE_CONFIG.siteTitle}</span>
+          <div className="w-7 h-7 rounded-full bg-blush-500/25 border border-blush-400/40 flex items-center justify-center shrink-0">
+            <Heart className="w-4 h-4 fill-blush-500 text-blush-500 animate-pulse" />
+          </div>
+          <motion.span
+            animate={{ opacity: hovered ? 1 : 0 }}
+            transition={{ duration: 0.15 }}
+            className="font-handwriting text-2xl font-bold text-blush-200 whitespace-nowrap"
+          >
+            {SITE_CONFIG.siteTitle}
+          </motion.span>
         </a>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-rose-800">
-          <a href="#memories" className="hover:text-blush-500 transition">Souvenirs</a>
-          <a href="#jokes" className="hover:text-blush-500 transition">Nos Délires</a>
-          <a href="#playlist" className="hover:text-blush-500 transition">Playlist</a>
-          <a href="#games" className="hover:text-blush-500 transition">Mini-Jeux</a>
-          <a href="#letter" className="hover:text-blush-500 transition flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-blush-500" /> Lettre
-          </a>
-        </nav>
-
-        <button
-          onClick={toggleMute}
-          title={muted ? 'Activer les sons' : 'Couper les sons'}
-          className="p-2.5 rounded-full bg-blush-100 hover:bg-blush-200 text-blush-600 transition"
-        >
-          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-        </button>
-      </div>
-    </header>
-  );
-}
-
-================
-File: src/components/PlaylistSection.jsx
-================
-import React, { useState } from 'react';
-import { Play, Pause, Music, Disc3, ExternalLink } from 'lucide-react';
-import { SITE_CONFIG } from '../data/config';
-import { soundEngine } from '../utils/soundEngine';
-
-export default function PlaylistSection() {
-  const [playingId, setPlayingId] = useState(null);
-
-  const toggleMelody = (track) => {
-    if (playingId === track.id) {
-      soundEngine.stopMusicBox();
-      setPlayingId(null);
-    } else {
-      soundEngine.startMusicBox(track.notes);
-      setPlayingId(track.id);
-    }
-  };
-
-  return (
-    <section id="playlist" className="py-16 px-4 max-w-4xl mx-auto">
-      <div className="bg-white rounded-3xl p-6 sm:p-10 border border-blush-200 shadow-lg">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-500 mb-1">
-              <Music className="w-4 h-4" /> Notre Bande-Son
-            </span>
-            <h2 className="font-handwriting text-4xl font-bold text-rose-950">
-              La Playlist de Wiam & Ahmed
-            </h2>
-            <p className="text-xs text-rose-700/75 mt-1">
-              Clique sur Play pour lancer la boîte à musique douce, ou ouvre le titre sur Spotify / YouTube ✨
-            </p>
-          </div>
-          <Disc3 className={`w-10 h-10 text-blush-400 shrink-0 ${playingId ? 'animate-spin' : ''}`} />
-        </div>
-
-        <div className="space-y-3">
-          {SITE_CONFIG.playlist.map((track) => {
-            const active = playingId === track.id;
+        <nav className="my-3 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
             return (
-              <div
-                key={track.id}
-                className={`p-4 rounded-2xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                  active
-                    ? 'bg-blush-50 border-blush-400 shadow-sm'
-                    : 'bg-cream/60 border-blush-100 hover:border-blush-300'
-                }`}
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => soundEngine.playPop()}
+                className="flex items-center gap-3.5 px-2.5 py-2.5 rounded-2xl text-white/80 hover:text-white hover:bg-white/10 transition group"
               >
-                <div className="flex items-center gap-4">
-                  <button
-                    onClick={() => toggleMelody(track)}
-                    title={active ? 'Arrêter la mélodie' : 'Écouter la mélodie boîte à musique'}
-                    className="w-11 h-11 rounded-full bg-blush-500 hover:bg-blush-600 text-white flex items-center justify-center shrink-0 shadow transition"
-                  >
-                    {active ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-                  </button>
-                  <div>
-                    <h3 className="font-bold text-rose-950">
-                      {track.title} <span className="font-normal text-rose-700">— {track.artist}</span>
-                    </h3>
-                    <p className="text-xs text-blush-600 font-medium">{track.vibe}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-end sm:self-center">
-                  <a
-                    href={track.spotifyUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => soundEngine.playPop()}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200 transition"
-                  >
-                    <span>Spotify</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                  <a
-                    href={track.youtubeUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => soundEngine.playPop()}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition"
-                  >
-                    <span>YouTube</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              </div>
+                <Icon className={`w-4 h-4 shrink-0 ${item.accent} group-hover:scale-110 transition-transform`} />
+                <motion.span
+                  animate={{ opacity: hovered ? 1 : 0 }}
+                  transition={{ duration: 0.15 }}
+                  className="text-xs font-bold tracking-wide whitespace-nowrap"
+                >
+                  {item.label}
+                </motion.span>
+              </a>
             );
           })}
-        </div>
-      </div>
-    </section>
-  );
-}
+        </nav>
 
-================
-File: src/components/WiamMediaCarousel.jsx
-================
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Plus,
-  Film,
-  Image as ImageIcon,
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
-  Trash2,
-  Sparkles,
-  X,
-  Upload,
-} from 'lucide-react';
-import confetti from 'canvas-confetti';
-import { SITE_CONFIG } from '../data/config';
-import { getAllCustomMedia, addCustomMedia, deleteCustomMedia } from '../utils/mediaStore';
-import { soundEngine } from '../utils/soundEngine';
-
-export default function WiamMediaCarousel() {
-  const [customItems, setCustomItems] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [autoScroll, setAutoScroll] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-
-  // Formulaire d'ajout
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
-  const [title, setTitle] = useState('');
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const fileInputRef = useRef(null);
-
-  // Fusionne les ajouts de Wiam en premier + les 10 souvenirs existants pour que le carrousel défile toujours
-  const slides = [
-    ...customItems,
-    ...SITE_CONFIG.memories.map((m) => ({
-      id: `base_${m.id}`,
-      type: 'image',
-      url: m.image,
-      title: m.title,
-      note: m.description,
-      date: m.date,
-      isCustom: false,
-    })),
-  ];
-
-  useEffect(() => {
-    getAllCustomMedia()
-      .then((items) => setCustomItems(items.map((i) => ({ ...i, isCustom: true }))))
-      .catch((err) => console.error('Erreur chargement médias:', err));
-  }, []);
-
-  // Défilement automatique toutes les 4.5 secondes
-  useEffect(() => {
-    if (!autoScroll || slides.length <= 1 || showModal) return;
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % slides.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [autoScroll, slides.length, showModal]);
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const handleSave = async (e) => {
-    e.preventDefault();
-    if (!selectedFile) return;
-    setSaving(true);
-    try {
-      const saved = await addCustomMedia({ file: selectedFile, title, note });
-      const enriched = { ...saved, isCustom: true };
-      setCustomItems((prev) => [enriched, ...prev]);
-      setCurrentIndex(0);
-      soundEngine.playSuccess();
-      confetti({ particleCount: 75, spread: 70, origin: { y: 0.7 } });
-
-      // Reset formulaire
-      setSelectedFile(null);
-      setPreviewUrl('');
-      setTitle('');
-      setNote('');
-      setShowModal(false);
-    } catch (err) {
-      console.error('Erreur sauvegarde média:', err);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    soundEngine.playPop();
-    await deleteCustomMedia(id);
-    setCustomItems((prev) => prev.filter((item) => item.id !== id));
-    setCurrentIndex(0);
-  };
-
-  const activeSlide = slides[currentIndex] || slides[0];
-
-  return (
-    <section id="live-memories" className="py-16 px-4 max-w-5xl mx-auto">
-      <div className="bg-white/95 rounded-3xl p-6 sm:p-10 border border-blush-200 shadow-xl space-y-6">
-        {/* En-tête + Bouton d'ajout pour Wiam */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-500 mb-1">
-              <Sparkles className="w-4 h-4" /> Le Mur Vivant de Wiam
-            </span>
-            <h2 className="font-handwriting text-4xl font-bold text-rose-950">
-              Nos photos & vidéos en mouvement
-            </h2>
-            <p className="text-xs sm:text-sm text-rose-800/75 mt-1">
-              Ajoute tes propres photos ou vidéos : elles défileront ici automatiquement 💕
-            </p>
-          </div>
-
+        <div className="pt-3 border-t border-white/10 space-y-1.5">
           <button
+            type="button"
             onClick={() => {
               soundEngine.playPop();
-              setShowModal(true);
+              onOpenSecretChat?.();
             }}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:from-blush-600 hover:to-pink-600 text-white text-sm font-bold shadow-md transition transform hover:-translate-y-0.5 shrink-0"
+            className="w-full flex items-center gap-3.5 px-2.5 py-2 rounded-2xl bg-blush-500/20 hover:bg-blush-500/35 text-blush-200 transition"
           >
-            <Plus className="w-4 h-4" />
-            <span>Ajouter photo / vidéo</span>
+            <MessageSquareHeart className="w-4 h-4 shrink-0 text-blush-300" />
+            <motion.span
+              animate={{ opacity: hovered ? 1 : 0 }}
+              transition={{ duration: 0.15 }}
+              className="text-xs font-bold whitespace-nowrap"
+            >
+              Jardin Secret 💌
+            </motion.span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onToggleCuteCursor?.();
+            }}
+            className={`w-full flex items-center gap-3.5 px-2.5 py-2 rounded-2xl transition ${
+              cuteCursor ? 'text-pink-200 hover:bg-white/10' : 'text-white/45 hover:bg-white/10'
+            }`}
+          >
+            <MousePointerClick className="w-4 h-4 shrink-0" />
+            <motion.span
+              animate={{ opacity: hovered ? 1 : 0 }}
+              transition={{ duration: 0.15 }}
+              className="text-xs font-semibold whitespace-nowrap"
+            >
+              {cuteCursor ? 'Curseur 💗 Actif' : 'Curseur Standard'}
+            </motion.span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onToggleBgMode();
+            }}
+            className="w-full flex items-center gap-3.5 px-2.5 py-2 rounded-2xl text-white/75 hover:text-white hover:bg-white/10 transition"
+          >
+            <Activity className="w-4 h-4 shrink-0 text-blush-300" />
+            <motion.span
+              animate={{ opacity: hovered ? 1 : 0 }}
+              transition={{ duration: 0.15 }}
+              className="text-xs font-semibold whitespace-nowrap"
+            >
+              {bgMode === 'digital' ? 'Onde Digitale' : 'Velours Calme'}
+            </motion.span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleMute}
+            className="w-full flex items-center gap-3.5 px-2.5 py-2 rounded-2xl text-white/75 hover:text-white hover:bg-white/10 transition"
+          >
+            {muted ? (
+              <VolumeX className="w-4 h-4 shrink-0 text-rose-400" />
+            ) : (
+              <Volume2 className="w-4 h-4 shrink-0 text-emerald-300" />
+            )}
+            <motion.span
+              animate={{ opacity: hovered ? 1 : 0 }}
+              transition={{ duration: 0.15 }}
+              className="text-xs font-semibold whitespace-nowrap"
+            >
+              {muted ? 'Son coupé' : 'Effets sonores'}
+            </motion.span>
           </button>
         </div>
+      </motion.aside>
 
-        {/* Carrousel principal défilant */}
-        {activeSlide && (
-          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-blush-50 via-cream to-lavender border border-blush-200">
-            <div className="relative h-[360px] sm:h-[440px] w-full flex items-center justify-center bg-rose-950/5">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeSlide.id}
-                  initial={{ opacity: 0, x: 35 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -35 }}
-                  transition={{ duration: 0.45 }}
-                  className="w-full h-full flex items-center justify-center"
-                >
-                  {activeSlide.type === 'video' ? (
-                    <video
-                      src={activeSlide.url}
-                      controls
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      className="w-full h-full object-contain bg-black/90"
-                    />
-                  ) : (
-                    <img
-                      src={activeSlide.url}
-                      alt={activeSlide.title}
-                      className="w-full h-full object-contain"
-                    />
-                  )}
-                </motion.div>
-              </AnimatePresence>
+      {/* Mobile */}
+      <div className="lg:hidden fixed top-4 right-4 z-40 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleMute}
+          className="p-2.5 rounded-full bg-[#160710]/85 backdrop-blur-xl border border-white/15 text-white shadow-lg"
+        >
+          {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-blush-300" />}
+        </button>
 
-              {/* Badges haut gauche */}
-              <div className="absolute top-4 left-4 flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-white/90 backdrop-blur-sm text-xs font-bold text-blush-600 shadow-sm flex items-center gap-1">
-                  {activeSlide.type === 'video' ? <Film className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
-                  <span>{activeSlide.date}</span>
-                </span>
-                {activeSlide.isCustom && (
-                  <span className="px-3 py-1 rounded-full bg-blush-500 text-white text-xs font-bold shadow-sm">
-                    Ajouté par Wiam ✨
-                  </span>
-                )}
-              </div>
-
-              {/* Bouton supprimer si c'est un ajout personnalisé */}
-              {activeSlide.isCustom && (
-                <button
-                  onClick={() => handleDelete(activeSlide.id)}
-                  title="Supprimer ce souvenir"
-                  className="absolute top-4 right-4 p-2.5 rounded-full bg-white/90 hover:bg-red-50 text-red-500 shadow transition"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-
-              {/* Flèches Précédent / Suivant */}
-              <button
-                onClick={() => {
-                  soundEngine.playPop();
-                  setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
-                }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-rose-950 shadow flex items-center justify-center transition"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => {
-                  soundEngine.playPop();
-                  setCurrentIndex((prev) => (prev + 1) % slides.length);
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-rose-950 shadow flex items-center justify-center transition"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Barre légende + contrôle défilement */}
-            <div className="p-4 sm:px-6 bg-white border-t border-blush-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="font-bold text-rose-950 text-base">{activeSlide.title}</h3>
-                <p className="text-xs sm:text-sm text-rose-800/80">{activeSlide.note}</p>
-              </div>
-
-              <div className="flex items-center gap-3 self-end sm:self-center">
-                <span className="text-xs font-bold text-blush-500">
-                  {currentIndex + 1} / {slides.length}
-                </span>
-                <button
-                  onClick={() => {
-                    soundEngine.playPop();
-                    setAutoScroll(!autoScroll);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blush-50 hover:bg-blush-100 text-blush-600 text-xs font-bold border border-blush-200 transition"
-                >
-                  {autoScroll ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                  <span>{autoScroll ? 'Pause défilement' : 'Reprendre'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Ruban miniatures cliquables */}
-        <div className="flex gap-2.5 overflow-x-auto pb-2">
-          {slides.map((s, idx) => (
-            <button
-              key={s.id}
-              onClick={() => {
-                soundEngine.playPop();
-                setCurrentIndex(idx);
-              }}
-              className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 transition ${
-                idx === currentIndex ? 'border-blush-500 scale-105 shadow' : 'border-transparent opacity-65 hover:opacity-100'
-              }`}
-            >
-              {s.type === 'video' ? (
-                <div className="w-full h-full bg-rose-900 text-white flex items-center justify-center">
-                  <Film className="w-5 h-5" />
-                </div>
-              ) : (
-                <img src={s.url} alt="" className="w-full h-full object-cover" />
-              )}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playPop();
+            setMobileOpen(!mobileOpen);
+          }}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#160710]/85 backdrop-blur-xl border border-white/15 text-white text-xs font-bold shadow-lg"
+        >
+          {mobileOpen ? <X className="w-4 h-4 text-blush-300" /> : <Menu className="w-4 h-4 text-blush-300" />}
+          <span>Menu</span>
+        </button>
       </div>
 
-      {/* Modale d'ajout photo / vidéo */}
       <AnimatePresence>
-        {showModal && (
+        {mobileOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setShowModal(false)}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex justify-end"
           >
             <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 280, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full border border-blush-200 shadow-2xl space-y-5 relative"
+              className="w-64 h-full bg-[#180711]/95 backdrop-blur-2xl border-l border-white/15 p-6 text-white flex flex-col justify-between"
             >
-              <button
-                onClick={() => setShowModal(false)}
-                className="absolute top-5 right-5 p-2 rounded-full bg-blush-50 text-rose-900 hover:bg-blush-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <span className="font-handwriting text-2xl font-bold text-blush-200 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-blush-400" /> {SITE_CONFIG.siteTitle}
+                  </span>
+                  <button onClick={() => setMobileOpen(false)} className="p-1.5 rounded-full bg-white/10">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
 
-              <div>
-                <h3 className="font-handwriting text-3xl font-bold text-rose-950">
-                  Ajouter un souvenir ✨
-                </h3>
-                <p className="text-xs text-rose-800/75">
-                  Choisis une photo ou une vidéo : elle apparaîtra tout de suite dans le carrousel !
-                </p>
+                <nav className="space-y-1.5">
+                  {NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => {
+                          soundEngine.playPop();
+                          setMobileOpen(false);
+                        }}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-2xl hover:bg-white/10 text-sm font-semibold text-white/90"
+                      >
+                        <Icon className={`w-4 h-4 ${item.accent}`} />
+                        <span>{item.label}</span>
+                      </a>
+                    );
+                  })}
+                </nav>
               </div>
 
-              <form onSubmit={handleSave} className="space-y-4">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,video/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-
-                {!previewUrl ? (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="cursor-pointer border-2 border-dashed border-blush-300 hover:border-blush-500 rounded-2xl p-8 text-center bg-blush-50/50 transition space-y-2"
-                  >
-                    <Upload className="w-8 h-8 text-blush-500 mx-auto" />
-                    <p className="text-sm font-bold text-rose-950">
-                      Clique ici pour choisir une photo ou vidéo
-                    </p>
-                    <p className="text-xs text-rose-700/70">JPG, PNG, MP4, MOV...</p>
-                  </div>
-                ) : (
-                  <div className="relative rounded-2xl overflow-hidden bg-black/5 border border-blush-200 h-44 flex items-center justify-center">
-                    {selectedFile?.type.startsWith('video/') ? (
-                      <video src={previewUrl} controls className="w-full h-full object-contain" />
-                    ) : (
-                      <img src={previewUrl} alt="Aperçu" className="w-full h-full object-contain" />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="absolute bottom-2 right-2 px-3 py-1 rounded-full bg-white/90 text-xs font-bold text-blush-600 shadow"
-                    >
-                      Changer
-                    </button>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-bold text-rose-900 mb-1">Titre du moment</label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ex: Petit coucou de France 🇫🇷"
-                    className="w-full px-4 py-2.5 rounded-2xl border border-blush-200 text-sm focus:outline-none focus:border-blush-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-rose-900 mb-1">Un petit mot (optionnel)</label>
-                  <input
-                    type="text"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ex: Pour mon Ahmed au Maroc ❤️"
-                    className="w-full px-4 py-2.5 rounded-2xl border border-blush-200 text-sm focus:outline-none focus:border-blush-500"
-                  />
-                </div>
-
+              <div className="space-y-2 pt-4 border-t border-white/10">
                 <button
-                  type="submit"
-                  disabled={!selectedFile || saving}
-                  className="w-full py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 disabled:opacity-50 text-white font-bold text-sm shadow-lg transition"
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setMobileOpen(false);
+                    onOpenSecretChat?.();
+                  }}
+                  className="w-full py-2.5 px-4 rounded-full bg-blush-500 text-white text-xs font-bold flex items-center justify-center gap-2"
                 >
-                  {saving ? 'Ajout en cours...' : 'Publier dans notre monde 💖'}
+                  <MessageSquareHeart className="w-4 h-4" />
+                  <span>Ouvrir le Jardin Secret</span>
                 </button>
-              </form>
+              </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </section>
+    </>
   );
 }
+
+================
+File: src/data/backgroundMedia.js
+================
+export const BACKGROUND_MEDIA = [
+  { type: 'image', url: '/assets/photos/photo-01.jpg' },
+  { type: 'image', url: '/assets/photos/photo-02.jpg' },
+  { type: 'image', url: '/assets/photos/photo-03.jpg' },
+  { type: 'image', url: '/assets/photos/photo-04.jpg' },
+  { type: 'image', url: '/assets/photos/photo-05.jpg' },
+  { type: 'image', url: '/assets/photos/photo-06.jpg' },
+  { type: 'image', url: '/assets/photos/photo-07.jpg' },
+  { type: 'image', url: '/assets/photos/photo-08.jpg' },
+  { type: 'image', url: '/assets/photos/photo-09.jpg' },
+  { type: 'image', url: '/assets/photos/photo-10.jpg' }
+];
 
 ================
 File: src/data/config.js
@@ -1536,12 +1735,12 @@ export const SITE_CONFIG = {
   recipientName: "Wiam",
   nicknames: ["Wiam", "Princesse", "Mon cœur", "Lova"],
   siteTitle: "Our Little World",
-  officialDate: "2026-11-08", // 8 novembre 2026 : retrouvailles au Maroc & officialisation
+  officialDate: "2026-11-08", // 8 novembre 2026 : retrouvailles à Casablanca & officialisation
   secretCode: "08112026",
   hero: {
     badge: "Maroc 🇲🇦 ✈️ 🇫🇷 France — Depuis le 8 novembre 2026",
     headline: "Bienvenue dans notre petit monde, Wiam",
-    subheadline: "Tu as traversé la mer pour me retrouver au Maroc le 8 novembre 2026, et depuis ce jour tout est officiel. J'ai créé cet espace rien que pour toi, ma princesse, mon cœur, ma lova.",
+    subheadline: "Tu as traversé la mer pour me retrouver à Casablanca le 8 novembre 2026, et depuis ce jour tout est officiel. J'ai créé cet espace rien que pour toi, ma princesse, mon cœur, ma lova.",
     ctaText: "Explorer nos souvenirs"
   },
   memories: [
@@ -1549,8 +1748,8 @@ export const SITE_CONFIG = {
       id: 1,
       title: "Le 8 Novembre 2026",
       date: "08 • 11 • 2026",
-      description: "Le jour où tu es venue au Maroc pour moi. Toutes les attentes ont disparu dès que je t'ai revue.",
-      backNote: "Ce jour-là, j'ai su que la distance entre la France et le Maroc ne pèserait jamais face à nous. ❤️",
+      description: "Le jour où tu es venue à Casablanca pour moi. Toutes les attentes ont disparu dès que je t'ai revue.",
+      backNote: "Ce jour-là, j'ai su que la distance entre Casablanca et Lyon ne pèserait jamais face à nous. ❤️",
       image: "/assets/photos/photo-01.jpg",
       emoji: "✈️"
     },
@@ -1567,7 +1766,7 @@ export const SITE_CONFIG = {
       id: 3,
       title: "Ton sourire lumineux",
       date: "Chapitre 03",
-      description: "Celui qui efface mes journées chargées d'études au Maroc en une seconde.",
+      description: "Celui qui efface mes journées chargées d'études à Casablanca en une seconde.",
       backNote: "Même à des milliers de kilomètres, ton sourire reste mon endroit préféré.",
       image: "/assets/photos/photo-03.jpg",
       emoji: "🌸"
@@ -1583,12 +1782,12 @@ export const SITE_CONFIG = {
     },
     {
       id: 5,
-      title: "Instants volés au Maroc",
+      title: "Instants volés à Casablanca",
       date: "Chapitre 05",
       description: "Chaque minute passée ensemble valait toutes les heures d'attente.",
       backNote: "Je garde précieusement chaque seconde de ton passage ici.",
       image: "/assets/photos/photo-05.jpg",
-      emoji: "🇲��"
+      emoji: "🇲🇦"
     },
     {
       id: 6,
@@ -1604,7 +1803,7 @@ export const SITE_CONFIG = {
       title: "Douceur & Complicité",
       date: "Chapitre 07",
       description: "Ma future psychologue préférée à 21 ans, aussi brillante que douce.",
-      backNote: "Tellement fier de toi, de tes études en France et de la femme que tu es.",
+      backNote: "Tellement fier de toi, de tes études à Lyon et de la femme que tu es.",
       image: "/assets/photos/photo-07.jpg",
       emoji: "🧠"
     },
@@ -1612,7 +1811,7 @@ export const SITE_CONFIG = {
       id: 8,
       title: "Nos appels sans fin",
       date: "Chapitre 08",
-      description: "Entre la France et le Maroc, le téléphone chauffe mais on ne voit jamais l'heure tourner.",
+      description: "entre Casablanca et Lyon, le téléphone chauffe mais on ne voit jamais l'heure tourner.",
       backNote: "La distance n'est qu'un détail géographique quand les cœurs sont au même endroit.",
       image: "/assets/photos/photo-08.jpg",
       emoji: "📱"
@@ -1716,7 +1915,7 @@ export const SITE_CONFIG = {
   ],
   quizQuestions: [
     {
-      question: "Quelle date a tout officialisé quand tu es venue au Maroc pour moi ?",
+      question: "Quelle date a tout officialisé quand tu es venue à Casablanca pour moi ?",
       options: ["Le 14 février 2026", "Le 8 novembre 2026", "Le 1er janvier 2026", "Le 21 juin 2026"],
       correctIndex: 1
     },
@@ -1726,7 +1925,7 @@ export const SITE_CONFIG = {
       correctIndex: 1
     },
     {
-      question: "Quelle est la spécialité de la future diplômée de 21 ans en France ?",
+      question: "Quelle est la spécialité de la future diplômée de 21 ans à Lyon ?",
       options: ["Astrophysique", "Psychologie", "Architecture", "Droit international"],
       correctIndex: 1
     },
@@ -1736,11 +1935,29 @@ export const SITE_CONFIG = {
       correctIndex: 3
     }
   ],
+  giftIntro: {
+    askTitle: "Hey Wiam !",
+    askSubtitle: "Prête à découvrir ta surprise ?",
+    sadTitle: "Oh non… stp ?",
+    sadSubtitle: "J'ai préparé ce cadeau rien que pour toi",
+    flowersTitle: "Des fleurs pour toi",
+    flowersSubtitle: "Je ne peux pas encore te les offrir en vrai depuis le Maroc… alors je les ai fait pousser ici 🌷",
+    openLetterText: "Lire mon petit mot",
+    letterNickname: "ma Lova",
+    letterParagraphs: [
+      "Ce bouquet ne fanera jamais, un peu comme ce que je ressens pour toi depuis le 8 novembre.",
+      "Entre tes cours à Lyon et les miens à Casablanca, la distance essaie de faire sa loi… mais chaque appel, chaque message et chaque ANAYA AWAH me rappellent à quel point j'ai de la chance de t'avoir.",
+      "Merci d'être toi, ma princesse, mon cœur. Ce n'est que le début de notre histoire.",
+      "LAHAFDK ❤️"
+    ],
+    letterSignature: "Ton Ahmed",
+    enterText: "Entrer dans notre petit monde ✨"
+  },
   finalLetter: {
     salutation: "Ma Wiam,",
     paragraphs: [
       "Si tu es arrivée jusqu'ici, c'est que tu as survécu à mes petits jeux et à mes bêtises.",
-      "Depuis le 8 novembre 2026, quand tu es venue au Maroc pour moi et qu'on a tout officialisé, chaque journée a pris une autre saveur. Même avec mes études ici au Maroc et les tiennes en France, tu restes ma pensée préférée du matin au soir.",
+      "Depuis le 8 novembre 2026, quand tu es venue à Casablanca pour moi et qu'on a tout officialisé, chaque journée a pris une autre saveur. Même avec mes études ici à Casablanca et les tiennes à Lyon, tu restes ma pensée préférée du matin au soir.",
       "Je voulais simplement te créer un endroit qui nous ressemble : avec nos photos, nos musiques, nos expressions que personne d'autre ne comprend et tous ces petits détails qui rendent notre histoire unique.",
       "Tu es ma princesse, mon cœur, ma lova. Même quand c'est MAYMKANCH, même quand tu me sors un ANAYA AWAH, même quand tu analyses tout avec ton cerveau de future psychologue de 21 ans, je sais que je veux continuer à collectionner tous ces souvenirs avec toi.",
       "LAHAFDK. KHOUK ANA. ❤️"
@@ -1750,36 +1967,92 @@ export const SITE_CONFIG = {
 };
 
 ================
+File: src/data/videos.js
+================
+export const SITE_VIDEOS = [
+  { id: 'vid-1', url: '/assets/videos/video-01.mp4', title: 'Notre moment en vidéo #1 🎬', note: 'Souvenir Casablanca 🇲🇦 ↔ Lyon 🇫🇷 ❤️' },
+  { id: 'vid-2', url: '/assets/videos/video-02.mp4', title: 'Notre moment en vidéo #2 🎬', note: 'Souvenir Casablanca 🇲🇦 ↔ Lyon 🇫🇷 ❤️' },
+  { id: 'vid-3', url: '/assets/videos/video-03.mp4', title: 'Notre moment en vidéo #3 🎬', note: 'Souvenir Casablanca 🇲🇦 ↔ Lyon 🇫🇷 ❤️' },
+  { id: 'vid-4', url: '/assets/videos/video-04.mp4', title: 'Notre moment en vidéo #4 🎬', note: 'Souvenir Casablanca 🇲🇦 ↔ Lyon 🇫🇷 ❤️' },
+  { id: 'vid-5', url: '/assets/videos/video-05.mp4', title: 'Notre moment en vidéo #5 🎬', note: 'Souvenir Casablanca 🇲🇦 ↔ Lyon 🇫🇷 ❤️' },
+  { id: 'vid-6', url: '/assets/videos/video-06.mp4', title: 'Notre moment en vidéo #6 🎬', note: 'Souvenir Casablanca 🇲🇦 ↔ Lyon 🇫🇷 ❤️' },
+  { id: 'vid-7', url: '/assets/videos/video-07.mp4', title: 'Notre moment en vidéo #7 🎬', note: 'Souvenir Casablanca 🇲🇦 ↔ Lyon 🇫🇷 ❤️' }
+];
+
+================
 File: src/pages/HomePage.jsx
 ================
-import React from 'react';
+import React, { useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import GiftIntro from '../components/GiftIntro';
+import LivingCinemaBackground from '../components/LivingCinemaBackground';
 import FloatingPetals from '../components/FloatingPetals';
 import Navbar from '../components/Navbar';
 import HeroIntro from '../components/HeroIntro';
+import DistanceBridgeCard from '../components/DistanceBridgeCard';
 import WiamMediaCarousel from '../components/WiamMediaCarousel';
 import MemoryGallery from '../components/MemoryGallery';
+import CoupleCorner from '../components/CoupleCorner';
 import InsideJokesBoard from '../components/InsideJokesBoard';
 import PlaylistSection from '../components/PlaylistSection';
 import GamesHub from '../components/GamesHub';
 import FinalLetter from '../components/FinalLetter';
 import FooterAndSecret from '../components/FooterAndSecret';
 import KawaiiMascot from '../components/KawaiiMascot';
+import SecretChatPanel from '../components/SecretChatPanel';
+import CuteCursor from '../components/CuteCursor';
 
 export default function HomePage() {
+  const [showIntro, setShowIntro] = useState(true);
+  const [bgMode, setBgMode] = useState('digital');
+  const [openSecretChat, setOpenSecretChat] = useState(false);
+  const [cuteCursor, setCuteCursor] = useState(true);
+
   return (
     <div className="relative min-h-screen overflow-x-hidden">
+      <CuteCursor enabled={cuteCursor} />
+
+      <AnimatePresence>
+        {showIntro && <GiftIntro key="gift-intro" onFinish={() => setShowIntro(false)} />}
+      </AnimatePresence>
+
+      <LivingCinemaBackground mode={bgMode} />
       <FloatingPetals />
-      <Navbar />
+
+      <Navbar
+        bgMode={bgMode}
+        onToggleBgMode={() => setBgMode((m) => (m === 'digital' ? 'calm' : 'digital'))}
+        onOpenSecretChat={() => setOpenSecretChat(true)}
+        cuteCursor={cuteCursor}
+        onToggleCuteCursor={() => setCuteCursor((c) => !c)}
+      />
+
       <main className="relative z-10">
         <HeroIntro />
+        <DistanceBridgeCard />
         <WiamMediaCarousel />
         <MemoryGallery />
+        <CoupleCorner />
         <InsideJokesBoard />
         <PlaylistSection />
         <GamesHub />
         <FinalLetter />
       </main>
-      <FooterAndSecret />
+
+      <div className="relative z-10">
+        <FooterAndSecret
+          onReplayIntro={() => {
+            window.scrollTo({ top: 0 });
+            setShowIntro(true);
+          }}
+        />
+      </div>
+
+      <SecretChatPanel
+        externalOpen={openSecretChat}
+        onCloseExternal={() => setOpenSecretChat(false)}
+      />
+
       <KawaiiMascot />
     </div>
   );
@@ -1809,83 +2082,6 @@ html {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #fb718e;
-}
-
-================
-File: src/utils/mediaStore.js
-================
-const DB_NAME = 'our_little_world_wiam_media';
-const STORE_NAME = 'custom_memories';
-const DB_VERSION = 1;
-
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = (e) => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-export async function getAllCustomMedia() {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.getAll();
-    req.onsuccess = () => {
-      const items = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
-      resolve(
-        items.map((item) => ({
-          ...item,
-          url: URL.createObjectURL(item.blob),
-        }))
-      );
-    };
-    req.onerror = () => reject(req.error);
-  });
-}
-
-export async function addCustomMedia({ file, title, note }) {
-  const db = await openDB();
-  const isVideo = file.type.startsWith('video/');
-  const record = {
-    id: `wiam_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    type: isVideo ? 'video' : 'image',
-    title: title?.trim() || (isVideo ? 'Notre moment en vidéo 🎬' : 'Nouveau souvenir ✨'),
-    note: note?.trim() || 'Ajouté par Wiam 💖',
-    date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }),
-    blob: file,
-    createdAt: Date.now(),
-  };
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.add(record);
-    req.onsuccess = () =>
-      resolve({
-        ...record,
-        url: URL.createObjectURL(record.blob),
-      });
-    req.onerror = () => reject(req.error);
-  });
-}
-
-export async function deleteCustomMedia(id) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.delete(id);
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
-  });
 }
 
 ================
@@ -2027,23 +2223,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 )
 
 ================
-File: index.html
+File: .gitignore
 ================
-<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Our Little World — Wiam ✨</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
-  </head>
-  <body class="bg-cream text-rose-950 antialiased selection:bg-blush-200 selection:text-rose-900">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
-</html>
+node_modules
+dist
+.DS_Store
+*.local
 
 ================
 File: package.json
@@ -2133,6 +2318,1902 @@ export default {
 }
 
 ================
+File: vite.config.js
+================
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+})
+
+================
+File: src/components/CuteCursor.jsx
+================
+export default function CuteCursor() {
+  return null;
+}
+
+================
+File: src/components/DistanceBridgeCard.jsx
+================
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plane, HeartHandshake, Sparkles, Clock } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { soundEngine } from '../utils/soundEngine';
+import { subscribeNode, writeNode } from '../utils/realtimeSync';
+
+const SWEET_PULSES = [
+  "Signal Lyon → Casablanca : « Tu me manques déjà, ma Lova 💖 »",
+  "Pensée reçue à Casa : « Ahmed pense à toi entre deux cours 🇲🇦 »",
+  "Onde Casablanca → Lyon : « Vivement nos prochaines retrouvailles ✈️ »",
+  "Message du cœur : « LAHAFDK, ma princesse ✨ »",
+  "Connexion instantanée : « 1 850 km entre Casa et Lyon, mais zéro distance dans le cœur 💓 »",
+];
+
+export default function DistanceBridgeCard() {
+  const [now, setNow] = useState(() => new Date());
+  const [pulseCount, setPulseCount] = useState(0);
+  const [flyingHeart, setFlyingHeart] = useState(false);
+  const [toast, setToast] = useState('');
+  const lastSeenAtRef = useRef(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const unsub = subscribeNode('bridge', (data) => {
+      if (!data) return;
+      if (typeof data.count === 'number') setPulseCount(data.count);
+      if (data.lastPulse && data.lastPulse.at && data.lastPulse.at !== lastSeenAtRef.current) {
+        const isInitial = lastSeenAtRef.current === 0;
+        lastSeenAtRef.current = data.lastPulse.at;
+        setToast(data.lastPulse.text);
+        if (!isInitial) {
+          setFlyingHeart(true);
+          setTimeout(() => setFlyingHeart(false), 1400);
+        }
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const formatZoneTime = (timeZone) => {
+    try {
+      return new Intl.DateTimeFormat('fr-FR', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(now);
+    } catch {
+      return '--:--';
+    }
+  };
+
+  const casaTime = formatZoneTime('Africa/Casablanca');
+  const lyonTime = formatZoneTime('Europe/Paris');
+
+  const sendHeartPulse = async () => {
+    soundEngine.playSuccess();
+    const next = pulseCount + 1;
+    const msg = SWEET_PULSES[next % SWEET_PULSES.length];
+    const stamp = Date.now();
+    lastSeenAtRef.current = stamp;
+    setPulseCount(next);
+    setFlyingHeart(true);
+    setToast(msg);
+    confetti({ particleCount: 30, spread: 50, origin: { y: 0.65 } });
+    setTimeout(() => setFlyingHeart(false), 1400);
+
+    await writeNode('bridge', {
+      count: next,
+      lastPulse: { text: msg, at: stamp },
+    });
+  };
+
+  return (
+    <section className="py-6 px-4 max-w-4xl mx-auto">
+      <div className="bg-black/35 backdrop-blur-md border border-white/15 rounded-[2rem] p-6 sm:p-8 shadow-2xl text-white space-y-6">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blush-300">
+            <HeartHandshake className="w-4 h-4" />
+            <span>Ligne Directe • Casablanca ↔ Lyon</span>
+          </div>
+          <span className="text-xs font-semibold text-white/70">
+            Battements partagés : <strong className="text-blush-300">{pulseCount} 💓</strong>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4 bg-black/30 rounded-3xl p-5 border border-white/10">
+          <div className="text-center md:text-left space-y-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blush-200">
+              <span>🇫🇷 Lyon • Wiam</span>
+            </span>
+            <div className="flex items-center justify-center md:justify-start gap-1.5 font-mono text-2xl font-bold text-white">
+              <Clock className="w-4 h-4 text-blush-300" />
+              <span>{lyonTime}</span>
+            </div>
+            <p className="text-[11px] text-white/65">Future Psychologue • 21 ans</p>
+          </div>
+
+          <div className="relative py-4 flex flex-col items-center justify-center">
+            <div className="w-full h-[2px] bg-gradient-to-r from-blush-400/30 via-blush-300 to-amber-300/30 relative">
+              <motion.div
+                animate={{ x: ['-45%', '45%', '-45%'] }}
+                transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute -top-3 left-1/2 -translate-x-1/2 text-blush-200 drop-shadow"
+              >
+                <Plane className="w-6 h-6 rotate-45" />
+              </motion.div>
+
+              <AnimatePresence>
+                {flyingHeart && (
+                  <motion.span
+                    initial={{ left: '5%', opacity: 1, scale: 0.8 }}
+                    animate={{ left: '95%', opacity: 0, scale: 1.5 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 1.2, ease: 'easeOut' }}
+                    className="absolute -top-4 text-xl"
+                  >
+                    💖
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </div>
+            <span className="mt-3 text-[11px] font-bold tracking-widest uppercase text-blush-200/80">
+              ~ 1 850 km • Casa ↔ Lyon
+            </span>
+          </div>
+
+          <div className="text-center md:text-right space-y-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200">
+              <span>Casablanca • Ahmed 🇲🇦</span>
+            </span>
+            <div className="flex items-center justify-center md:justify-end gap-1.5 font-mono text-2xl font-bold text-white">
+              <Clock className="w-4 h-4 text-amber-300" />
+              <span>{casaTime}</span>
+            </div>
+            <p className="text-[11px] text-white/65">Officiel depuis le 08/11/2026</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <button
+            onClick={sendHeartPulse}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:from-blush-600 hover:to-pink-600 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blush-500/30 transition transform active:scale-95"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Envoyer un battement de cœur</span>
+          </button>
+
+          <AnimatePresence mode="wait">
+            {toast && (
+              <motion.p
+                key={toast + pulseCount}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-xs font-semibold text-blush-200 bg-white/10 px-4 py-2 rounded-full border border-white/15"
+              >
+                {toast}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+================
+File: src/components/MemoryGallery.jsx
+================
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Camera,
+  Heart,
+  RotateCw,
+  X,
+  Sparkles,
+  Layers,
+  LayoutGrid,
+  ChevronLeft,
+  ChevronRight,
+  Plane,
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { SITE_CONFIG } from '../data/config';
+import { soundEngine } from '../utils/soundEngine';
+import { subscribeNode, writeNode } from '../utils/realtimeSync';
+
+/* ------------------------------------------------------------------ */
+/*  1. Arrière-plan Canvas : Constellation interactive France ↔ Maroc  */
+/* ------------------------------------------------------------------ */
+function ConstellationBackground({ memories, activeIndex, onSelectStar }) {
+  const canvasRef = useRef(null);
+  const mouseRef = useRef({ x: -1000, y: -1000, active: false });
+  const starsRef = useRef([]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animId;
+
+    const resize = () => {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Positionne les 10 étoiles-souvenirs le long d'une courbe poétique France -> Maroc
+      starsRef.current = memories.map((m, i) => {
+        const t = memories.length > 1 ? i / (memories.length - 1) : 0.5;
+        return {
+          index: i,
+          label: m.title,
+          baseX: rect.width * (0.1 + t * 0.8),
+          baseY: rect.height * (0.22 + Math.sin(t * Math.PI * 1.6) * 0.22 + (i % 2 === 0 ? -0.05 : 0.07)),
+          phase: i * 0.9,
+        };
+      });
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Particules ambiantes flottantes
+    const dust = Array.from({ length: 55 }, () => ({
+      x: Math.random() * 1400,
+      y: Math.random() * 1200,
+      r: 0.8 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.15 - Math.random() * 0.25,
+      alpha: 0.25 + Math.random() * 0.55,
+    }));
+
+    let tick = 0;
+    const render = () => {
+      tick += 0.016;
+      const w = canvas.width / Math.min(window.devicePixelRatio || 1, 2);
+      const h = canvas.height / Math.min(window.devicePixelRatio || 1, 2);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Halos d'aurore mouvants (France rose-lavande <-> Maroc ambre-corail)
+      const g1 = ctx.createRadialGradient(
+        w * (0.22 + Math.sin(tick * 0.4) * 0.06),
+        h * 0.25,
+        20,
+        w * 0.22,
+        h * 0.25,
+        w * 0.45
+      );
+      g1.addColorStop(0, 'rgba(244, 63, 103, 0.22)');
+      g1.addColorStop(1, 'rgba(244, 63, 103, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, w, h);
+
+      const g2 = ctx.createRadialGradient(
+        w * (0.78 + Math.cos(tick * 0.35) * 0.06),
+        h * 0.72,
+        20,
+        w * 0.78,
+        h * 0.72,
+        w * 0.48
+      );
+      g2.addColorStop(0, 'rgba(192, 132, 252, 0.18)');
+      g2.addColorStop(1, 'rgba(192, 132, 252, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, w, h);
+
+      // Halo interactif sous le curseur
+      const mx = mouseRef.current.x;
+      const my = mouseRef.current.y;
+      if (mouseRef.current.active) {
+        const cursorGlow = ctx.createRadialGradient(mx, my, 4, mx, my, 170);
+        cursorGlow.addColorStop(0, 'rgba(253, 164, 182, 0.24)');
+        cursorGlow.addColorStop(1, 'rgba(253, 164, 182, 0)');
+        ctx.fillStyle = cursorGlow;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Poussière d'étoiles réactive à la souris
+      dust.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < 0) p.y = h;
+        if (p.x < 0) p.x = w;
+        if (p.x > w) p.x = 0;
+
+        if (mouseRef.current.active) {
+          const dx = mx - p.x;
+          const dy = my - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 140 && dist > 1) {
+            p.x += (dx / dist) * 0.55;
+            p.y += (dy / dist) * 0.55;
+          }
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 228, 233, ${p.alpha})`;
+        ctx.fill();
+      });
+
+      // Calcul des positions flottantes des 10 étoiles-souvenirs
+      const pts = starsRef.current.map((s) => {
+        let x = s.baseX + Math.sin(tick + s.phase) * 8;
+        let y = s.baseY + Math.cos(tick * 0.9 + s.phase) * 8;
+        if (mouseRef.current.active) {
+          const dx = mx - x;
+          const dy = my - y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 180) {
+            x += dx * 0.08;
+            y += dy * 0.08;
+          }
+        }
+        return { ...s, x, y };
+      });
+
+      // Fil d'or reliant les 10 souvenirs
+      if (pts.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          const xc = (pts[i - 1].x + pts[i].x) / 2;
+          const yc = (pts[i - 1].y + pts[i].y) / 2;
+          ctx.quadraticCurveTo(pts[i - 1].x, pts[i - 1].y, xc, yc);
+        }
+        ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        ctx.strokeStyle = 'rgba(253, 164, 182, 0.32)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Dessin de chaque étoile + filaments vers le curseur
+      pts.forEach((pt) => {
+        const isCurrent = pt.index === activeIndex;
+        const distCursor = mouseRef.current.active ? Math.hypot(mx - pt.x, my - pt.y) : 999;
+
+        if (distCursor < 210) {
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(mx, my);
+          ctx.strokeStyle = `rgba(255, 205, 214, ${(1 - distCursor / 210) * 0.5})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        const radius = isCurrent ? 6.5 : distCursor < 40 ? 5.5 : 3.8;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius * 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = isCurrent ? 'rgba(244, 63, 103, 0.35)' : 'rgba(253, 164, 182, 0.16)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = isCurrent ? '#fff5f7' : '#fda4b6';
+        ctx.fill();
+      });
+
+      animId = requestAnimationFrame(render);
+    };
+
+    render();
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [memories, activeIndex]);
+
+  const handlePointerMove = (e) => {
+    const rect = canvasRef.current.getBoundingClientRect();
+    mouseRef.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      active: true,
+    };
+  };
+
+  const handleClick = (e) => {
+    const rect = canvasRef.current.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const hit = starsRef.current.find((s) => Math.hypot(s.baseX - cx, s.baseY - cy) < 28);
+    if (hit) {
+      soundEngine.playPop();
+      onSelectStar(hit.index);
+    }
+  };
+
+  return (
+    <canvas
+      ref={canvasRef}
+      onMouseMove={handlePointerMove}
+      onMouseLeave={() => (mouseRef.current.active = false)}
+      onClick={handleClick}
+      className="absolute inset-0 w-full h-full cursor-crosshair"
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  2. Carte Polaroid avec inclinaison 3D (Tilt) & reflet holographique*/
+/* ------------------------------------------------------------------ */
+function InteractivePolaroid({ item, index, isLiked, onToggleLike, onZoom, isHighlighted }) {
+  const [imgError, setImgError] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50 });
+  const cardRef = useRef(null);
+
+  const handleMouseMove = (e) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rotateX: (0.5 - py) * 14,
+      rotateY: (px - 0.5) * 14,
+      glareX: px * 100,
+      glareY: py * 100,
+    });
+  };
+
+  const resetTilt = () => setTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50 });
+
+  return (
+    <motion.div
+      ref={cardRef}
+      initial={{ opacity: 0, y: 26 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ delay: (index % 3) * 0.08 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={resetTilt}
+      style={{
+        transform: `perspective(900px) rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
+        transformStyle: 'preserve-3d',
+      }}
+      className={`relative rounded-3xl p-4 bg-black/45 backdrop-blur-md text-white border transition-shadow duration-300 flex flex-col justify-between ${
+        isHighlighted
+          ? 'border-blush-400 ring-4 ring-blush-400/40 shadow-2xl shadow-blush-500/30'
+          : 'border-white/30 shadow-xl hover:shadow-2xl hover:shadow-blush-500/20'
+      }`}
+    >
+      {/* Reflet doux suivant le curseur */}
+      <div
+        className="pointer-events-none absolute inset-0 rounded-3xl opacity-40 transition-opacity"
+        style={{
+          background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.75), transparent 60%)`,
+        }}
+      />
+
+      {!flipped ? (
+        <div>
+          <div
+            onClick={() => !imgError && onZoom(index)}
+            className={`relative h-64 rounded-2xl overflow-hidden bg-gradient-to-br from-blush-100 via-lavender to-blush-50 flex items-center justify-center mb-4 ${
+              !imgError ? 'cursor-zoom-in group' : ''
+            }`}
+          >
+            {!imgError ? (
+              <img
+                src={item.image}
+                alt={item.title}
+                onError={() => setImgError(true)}
+                className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+              />
+            ) : (
+              <div className="text-center p-4">
+                <span className="text-5xl block mb-2">{item.emoji}</span>
+                <span className="text-xs font-semibold text-blush-600 block">Photo #{item.id}</span>
+              </div>
+            )}
+
+            <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-rose-950/75 backdrop-blur-md text-xs font-bold text-blush-100 shadow">
+              {item.date}
+            </span>
+
+            <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-white/85 backdrop-blur-sm text-[11px] font-bold text-rose-950 opacity-0 group-hover:opacity-100 transition">
+              Agrandir ✨
+            </span>
+          </div>
+
+          <h3 className="text-base font-bold text-white mb-1 flex items-center gap-2">
+            <span>{item.emoji}</span>
+            <span>{item.title}</span>
+          </h3>
+          <p className="text-xs sm:text-sm text-white/80 leading-relaxed">{item.description}</p>
+        </div>
+      ) : (
+        <div className="h-64 rounded-2xl bg-gradient-to-br from-black/50 to-blush-950/50 border border-dashed border-blush-300 p-6 flex flex-col items-center justify-center text-center mb-4">
+          <span className="text-3xl mb-3">💌</span>
+          <p className="font-handwriting text-2xl text-white leading-snug">« {item.backNote} »</p>
+        </div>
+      )}
+
+      <div className="pt-3 mt-3 border-t border-white/15 flex items-center justify-between relative z-10">
+        <button
+          onClick={() => {
+            soundEngine.playPop();
+            setFlipped(!flipped);
+          }}
+          className="inline-flex items-center gap-1 text-xs font-bold text-blush-200 hover:text-white transition"
+        >
+          <RotateCw className="w-3.5 h-3.5" />
+          <span>{flipped ? 'Voir la photo' : 'Mot au verso'}</span>
+        </button>
+
+        <button
+          onClick={() => onToggleLike(item.id)}
+          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition ${
+            isLiked ? 'bg-blush-500 text-white shadow-sm' : 'bg-blush-50 text-blush-600 hover:bg-blush-100'
+          }`}
+        >
+          <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-white' : ''}`} />
+          <span>{isLiked ? 'Coup de cœur' : 'J’adore'}</span>
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  3. Composant principal de la section #memories                     */
+/* ------------------------------------------------------------------ */
+export default function MemoryGallery() {
+  const memories = SITE_CONFIG.memories;
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'coverflow'
+  const [onlyLiked, setOnlyLiked] = useState(false);
+  const [likedIds, setLikedIds] = useState([1, 2]);
+
+  useEffect(() => {
+    const unsub = subscribeNode('likedMemories', (val) => {
+      if (Array.isArray(val)) setLikedIds(val);
+    });
+    return () => unsub();
+  }, []);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+
+  const toggleLike = (id) => {
+    soundEngine.playPop();
+    setLikedIds((prev) => {
+      const exists = prev.includes(id);
+      if (!exists) {
+        confetti({ particleCount: 25, spread: 45, origin: { y: 0.7 } });
+        const next = [...prev, id];
+        writeNode('likedMemories', next);
+        return next;
+      }
+      const next = prev.filter((item) => item !== id);
+      writeNode('likedMemories', next);
+      return next;
+    });
+  };
+
+  const displayedMemories = onlyLiked
+    ? memories.filter((m) => likedIds.includes(m.id))
+    : memories;
+
+  return (
+    <section
+      id="memories"
+      className="relative my-12 py-20 px-4 overflow-hidden rounded-[2.5rem] max-w-6xl mx-auto bg-black/35 backdrop-blur-md shadow-2xl border border-blush-400/25"
+    >
+      {/* Arrière-plan interactif Constellation France <-> Maroc */}
+      <ConstellationBackground
+        memories={memories}
+        activeIndex={activeIndex}
+        onSelectStar={(idx) => {
+          setActiveIndex(idx);
+          setViewMode('coverflow');
+        }}
+      />
+
+      <div className="relative z-10 pointer-events-none">
+        {/* En-tête lumineux */}
+        <div className="text-center mb-8 space-y-3">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-blush-300/30 text-blush-200 text-xs font-bold uppercase tracking-wider">
+            <Plane className="w-3.5 h-3.5 text-blush-300" />
+            <span>Constellation Casablanca 🇲🇦 ↔ Lyon 🇫🇷</span>
+            <Sparkles className="w-3.5 h-3.5 text-blush-300" />
+          </div>
+
+          <h2 className="font-handwriting text-4xl sm:text-6xl font-bold text-white drop-shadow">
+            Notre galerie de souvenirs
+          </h2>
+          <p className="text-xs sm:text-sm text-blush-100/80 max-w-xl mx-auto">
+            Survole les étoiles du ciel ou incline chaque Polaroid en 3D pour explorer nos 10 chapitres ✨
+          </p>
+
+          {/* Barre de contrôle interactive */}
+          <div className="pointer-events-auto pt-3 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setViewMode('grid');
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition ${
+                viewMode === 'grid'
+                  ? 'bg-blush-500 text-white shadow-lg shadow-blush-500/40'
+                  : 'bg-white/10 text-blush-100 hover:bg-white/20 backdrop-blur-md'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Mur 3D</span>
+            </button>
+
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setViewMode('coverflow');
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition ${
+                viewMode === 'coverflow'
+                  ? 'bg-blush-500 text-white shadow-lg shadow-blush-500/40'
+                  : 'bg-white/10 text-blush-100 hover:bg-white/20 backdrop-blur-md'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Coverflow Spatial</span>
+            </button>
+
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setOnlyLiked(!onlyLiked);
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition ${
+                onlyLiked
+                  ? 'bg-pink-500 text-white shadow-lg'
+                  : 'bg-white/10 text-blush-100 hover:bg-white/20 backdrop-blur-md'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${onlyLiked ? 'fill-white' : ''}`} />
+              <span>Coups de cœur ({likedIds.length})</span>
+            </button>
+          </div>
+        </div>
+
+        {/* VUE 1 : Grille Polaroid 3D interactive */}
+        {viewMode === 'grid' && (
+          <div className="pointer-events-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {displayedMemories.map((item) => {
+              const realIdx = memories.findIndex((m) => m.id === item.id);
+              return (
+                <div key={item.id} onMouseEnter={() => setActiveIndex(realIdx)}>
+                  <InteractivePolaroid
+                    item={item}
+                    index={realIdx}
+                    isLiked={likedIds.includes(item.id)}
+                    onToggleLike={toggleLike}
+                    onZoom={(idx) => setLightboxIndex(idx)}
+                    isHighlighted={activeIndex === realIdx}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* VUE 2 : Carrousel 3D Coverflow Spatial */}
+        {viewMode === 'coverflow' && (
+          <div className="pointer-events-auto py-6">
+            <div className="relative h-[430px] flex items-center justify-center">
+              {memories.map((item, idx) => {
+                const offset = idx - activeIndex;
+                if (Math.abs(offset) > 2) return null;
+                const isCenter = offset === 0;
+                return (
+                  <motion.div
+                    key={item.id}
+                    onClick={() => {
+                      soundEngine.playPop();
+                      if (isCenter) setLightboxIndex(idx);
+                      else setActiveIndex(idx);
+                    }}
+                    animate={{
+                      x: offset * 210,
+                      scale: isCenter ? 1 : 0.78,
+                      rotateY: offset * -24,
+                      zIndex: 20 - Math.abs(offset),
+                      opacity: Math.abs(offset) === 2 ? 0.45 : 1,
+                    }}
+                    transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+                    className="absolute w-72 sm:w-80 bg-white rounded-3xl p-4 shadow-2xl border border-blush-200 cursor-pointer"
+                  >
+                    <div className="h-60 rounded-2xl overflow-hidden bg-blush-50 mb-3 relative">
+                      <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-rose-950/80 text-white text-[11px] font-bold">
+                        {item.date}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-rose-950 text-sm flex items-center gap-1.5">
+                      <span>{item.emoji}</span>
+                      <span>{item.title}</span>
+                    </h3>
+                    <p className="text-xs text-rose-800/80 line-clamp-2 mt-1">{item.backNote}</p>
+                  </motion.div>
+                );
+              })}
+
+              <button
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActiveIndex((prev) => (prev - 1 + memories.length) % memories.length);
+                }}
+                className="absolute left-2 sm:left-6 z-30 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-rose-950 shadow-lg flex items-center justify-center"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActiveIndex((prev) => (prev + 1) % memories.length);
+                }}
+                className="absolute right-2 sm:right-6 z-30 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-rose-950 shadow-lg flex items-center justify-center"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Lightbox Cinéma plein écran */}
+      <AnimatePresence>
+        {lightboxIndex !== null && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxIndex(null)}
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl p-4 sm:p-6 max-w-xl w-full space-y-4 relative shadow-2xl"
+            >
+              <button
+                onClick={() => setLightboxIndex(null)}
+                className="absolute top-6 right-6 z-10 w-9 h-9 rounded-full bg-white/90 text-rose-950 flex items-center justify-center shadow"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="relative rounded-2xl overflow-hidden bg-rose-950/5">
+                <img
+                  src={memories[lightboxIndex].image}
+                  alt={memories[lightboxIndex].title}
+                  className="w-full max-h-[65vh] object-contain mx-auto"
+                />
+                <button
+                  onClick={() =>
+                    setLightboxIndex((prev) => (prev - 1 + memories.length) % memories.length)
+                  }
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-rose-950 flex items-center justify-center shadow"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => setLightboxIndex((prev) => (prev + 1) % memories.length)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 text-rose-950 flex items-center justify-center shadow"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="text-center space-y-1">
+                <span className="text-xs font-bold text-blush-500">
+                  {memories[lightboxIndex].date} • {lightboxIndex + 1} / {memories.length}
+                </span>
+                <h3 className="text-lg font-bold text-rose-950">{memories[lightboxIndex].title}</h3>
+                <p className="font-handwriting text-2xl text-blush-600">
+                  « {memories[lightboxIndex].backNote} »
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+================
+File: src/components/PlaylistSection.jsx
+================
+import React, { useState, useEffect } from 'react';
+import { Music, ExternalLink, Plus, Sparkles, Trash2 } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { SITE_CONFIG } from '../data/config';
+import { soundEngine } from '../utils/soundEngine';
+import { subscribeNode, pushNode, deleteNode } from '../utils/realtimeSync';
+
+export default function PlaylistSection() {
+  const [sharedTracks, setSharedTracks] = useState([]);
+  const [title, setTitle] = useState('');
+  const [artist, setArtist] = useState('');
+  const [addedBy, setAddedBy] = useState('Wiam 🇫🇷');
+
+  useEffect(() => {
+    const unsub = subscribeNode('playlist', (data) => {
+      if (!data) {
+        setSharedTracks([]);
+        return;
+      }
+      const list = Object.entries(data)
+        .map(([id, item]) => ({ ...item, id, isCustom: true }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      setSharedTracks(list);
+    });
+    return () => unsub();
+  }, []);
+
+  const handleAddTrack = async (e) => {
+    e.preventDefault();
+    if (!title.trim() || !artist.trim()) return;
+    soundEngine.playSuccess();
+    const q = encodeURIComponent(`${artist.trim()} ${title.trim()}`);
+    await pushNode('playlist', {
+      title: title.trim(),
+      artist: artist.trim(),
+      vibe: `Ajouté en direct par ${addedBy} ✨`,
+      spotifyUrl: `https://open.spotify.com/search/${q}`,
+      youtubeUrl: `https://www.youtube.com/results?search_query=${q}`,
+      createdAt: Date.now(),
+    });
+    confetti({ particleCount: 40, spread: 60, origin: { y: 0.75 } });
+    setTitle('');
+    setArtist('');
+  };
+
+  const allTracks = [...sharedTracks, ...SITE_CONFIG.playlist];
+
+  return (
+    <section id="playlist" className="py-14 px-4 max-w-5xl mx-auto space-y-8">
+      <div className="text-center space-y-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
+          <Music className="w-4 h-4" /> Casablanca 🇲🇦 ↔ Lyon 🇫🇷 • Temps Réel
+        </span>
+        <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-white drop-shadow">
+          Notre Playlist Collaborative Spotify
+        </h2>
+        <p className="text-xs sm:text-sm text-white/75">
+          Ajoute un morceau ici : il apparaît instantanément sur l’écran de l’autre 🎧
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleAddTrack}
+        className="bg-black/40 backdrop-blur-md border border-white/15 rounded-3xl p-5 flex flex-col md:flex-row items-center gap-3 shadow-xl"
+      >
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Titre du morceau..."
+          className="w-full md:flex-1 px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-white placeholder-white/45 focus:outline-none focus:border-emerald-400"
+        />
+        <input
+          type="text"
+          value={artist}
+          onChange={(e) => setArtist(e.target.value)}
+          placeholder="Artiste (ex: Nekfeu, Luidji, SZA...)"
+          className="w-full md:flex-1 px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm text-white placeholder-white/45 focus:outline-none focus:border-emerald-400"
+        />
+        <select
+          value={addedBy}
+          onChange={(e) => setAddedBy(e.target.value)}
+          className="w-full md:w-auto px-4 py-2.5 rounded-full bg-[#240b18] border border-white/20 text-xs font-bold text-blush-200 focus:outline-none"
+        >
+          <option value="Wiam 🇫🇷">Par Wiam 🇫🇷</option>
+          <option value="Ahmed 🇲🇦">Par Ahmed 🇲🇦</option>
+        </select>
+        <button
+          type="submit"
+          disabled={!title.trim() || !artist.trim()}
+          className="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-rose-950 text-xs sm:text-sm font-extrabold transition shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Ajouter à notre playlist 💖</span>
+        </button>
+      </form>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {allTracks.map((track) => (
+          <div
+            key={track.id}
+            className="bg-black/35 backdrop-blur-md border border-white/15 rounded-3xl p-5 flex items-center justify-between gap-4 text-white hover:border-emerald-400/40 transition"
+          >
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h3 className="font-bold text-base text-white">{track.title}</h3>
+                {track.isCustom && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                    <Sparkles className="w-2.5 h-2.5" /> Live
+                  </span>
+                )}
+              </div>
+              <p className="text-xs font-semibold text-blush-200">{track.artist}</p>
+              <p className="text-[11px] text-white/60">{track.vibe}</p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={track.spotifyUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition"
+              >
+                <span>Spotify</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href={track.youtubeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-xs font-bold transition"
+              >
+                <span>YT</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              {track.isCustom && (
+                <button
+                  onClick={() => deleteNode(`playlist/${track.id}`)}
+                  className="p-1.5 rounded-full bg-white/10 hover:bg-rose-500/40 text-white/60 hover:text-white transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+================
+File: src/components/SecretChatPanel.jsx
+================
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { MessageSquareHeart, Send, Lock, X, Sparkles, Trash2 } from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { SITE_CONFIG } from '../data/config';
+import { soundEngine } from '../utils/soundEngine';
+import { subscribeNode, pushNode, deleteNode } from '../utils/realtimeSync';
+
+export default function SecretChatPanel({ externalOpen = false, onCloseExternal }) {
+  const [open, setOpen] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState(false);
+
+  const [author, setAuthor] = useState('Wiam 🇫🇷');
+  const [text, setText] = useState('');
+  const [messages, setMessages] = useState([]);
+  const bottomRef = useRef(null);
+
+  const isOpen = open || externalOpen;
+
+  const closeAll = () => {
+    setOpen(false);
+    onCloseExternal?.();
+  };
+
+  useEffect(() => {
+    const unsub = subscribeNode('secretChat', (data) => {
+      if (!data) {
+        setMessages([]);
+        return;
+      }
+      const list = Object.entries(data)
+        .map(([id, m]) => ({ ...m, id }))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      setMessages(list);
+    }, 3000);
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && unlocked) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, isOpen, unlocked]);
+
+  const handleUnlock = (e) => {
+    e.preventDefault();
+    const cleaned = pin.trim().toUpperCase();
+    if (cleaned === '0811' || cleaned === SITE_CONFIG.secretCode.toUpperCase()) {
+      soundEngine.playSuccess();
+      setUnlocked(true);
+      setPinError(false);
+      confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+    } else {
+      soundEngine.playError();
+      setPinError(true);
+    }
+  };
+
+  const handleSend = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    soundEngine.playPop();
+    const content = text.trim();
+    setText('');
+    await pushNode('secretChat', {
+      author,
+      text: content,
+      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      createdAt: Date.now(),
+    });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          soundEngine.playPop();
+          setOpen(true);
+        }}
+        className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:brightness-110 text-white text-xs font-bold shadow-2xl shadow-blush-500/40 transition transform hover:scale-105"
+      >
+        <MessageSquareHeart className="w-4 h-4" />
+        <span>Jardin Secret</span>
+        {messages.length > 0 && (
+          <span className="px-1.5 py-0.5 rounded-full bg-white/25 text-[10px]">
+            {messages.length}
+          </span>
+        )}
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeAll}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.92, y: 20, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.92, y: 20, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl bg-[#1a0712]/95 border border-blush-400/30 text-white shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+            >
+              <div className="px-6 py-4 bg-white/5 border-b border-white/10 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-blush-300" />
+                  <span className="font-handwriting text-2xl font-bold text-blush-200">
+                    Jardin Secret • Casa ↔ Lyon
+                  </span>
+                </div>
+                <button
+                  onClick={closeAll}
+                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {!unlocked ? (
+                <form onSubmit={handleUnlock} className="p-8 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bg-blush-500/20 border border-blush-400/40 flex items-center justify-center mx-auto text-blush-300">
+                    <Lock className="w-6 h-6" />
+                  </div>
+                  <h3 className="font-bold text-lg">Espace privé Ahmed & Wiam</h3>
+                  <p className="text-xs text-white/70">
+                    Entre notre code secret (0811 ou 08112026) pour lire et écrire nos mots en direct.
+                  </p>
+                  <input
+                    type="password"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                    placeholder="Code secret..."
+                    className="w-full px-4 py-2.5 rounded-full bg-white/10 border border-white/20 text-center text-sm text-white focus:outline-none focus:border-blush-400"
+                  />
+                  {pinError && (
+                    <p className="text-xs text-rose-400 font-semibold">Code incorrect ✨</p>
+                  )}
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 text-white text-sm font-bold shadow-lg"
+                  >
+                    Entrer 💖
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <div className="px-4 py-2.5 bg-black/30 border-b border-white/10 flex items-center justify-between text-xs">
+                    <span className="text-white/65">J'écris en tant que :</span>
+                    <div className="flex gap-1.5">
+                      {['Wiam 🇫🇷', 'Ahmed 🇲🇦'].map((who) => (
+                        <button
+                          key={who}
+                          type="button"
+                          onClick={() => setAuthor(who)}
+                          className={`px-3 py-1 rounded-full font-bold transition ${
+                            author === who
+                              ? 'bg-blush-500 text-white'
+                              : 'bg-white/10 text-white/65 hover:text-white'
+                          }`}
+                        >
+                          {who}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[240px]">
+                    {messages.length === 0 ? (
+                      <p className="text-center text-xs text-white/50 py-10">
+                        Aucun message pour l'instant… écris le tout premier mot doux ✨
+                      </p>
+                    ) : (
+                      messages.map((m) => {
+                        const isAhmed = m.author?.includes('Ahmed');
+                        return (
+                          <div
+                            key={m.id}
+                            className={`flex flex-col ${isAhmed ? 'items-end' : 'items-start'}`}
+                          >
+                            <div
+                              className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm space-y-1 relative group ${
+                                isAhmed
+                                  ? 'bg-blush-500/35 border border-blush-400/40 text-white'
+                                  : 'bg-white/10 border border-white/15 text-blush-100'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-3 text-[10px] font-bold opacity-75">
+                                <span>{m.author}</span>
+                                <span>{m.time}</span>
+                              </div>
+                              <p className="leading-relaxed">{m.text}</p>
+                              <button
+                                onClick={() => deleteNode(`secretChat/${m.id}`)}
+                                className="opacity-0 group-hover:opacity-100 absolute -top-2 -right-2 p-1 rounded-full bg-black/80 text-white/60 hover:text-rose-400 transition"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                    <div ref={bottomRef} />
+                  </div>
+
+                  <form
+                    onSubmit={handleSend}
+                    className="p-3 bg-white/5 border-t border-white/10 flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                      placeholder={`Écrire un mot doux (${author})...`}
+                      className="flex-1 px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs text-white placeholder-white/45 focus:outline-none focus:border-blush-400"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!text.trim()}
+                      className="p-2.5 rounded-full bg-blush-500 hover:bg-blush-600 disabled:opacity-40 text-white transition"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </form>
+                </>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+================
+File: src/components/WiamMediaCarousel.jsx
+================
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Plus,
+  Film,
+  Image as ImageIcon,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  Trash2,
+  Sparkles,
+  X,
+  Upload,
+  RotateCw,
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { SITE_CONFIG } from '../data/config';
+import { SITE_VIDEOS } from '../data/videos';
+import {
+  subscribeToCustomMedia,
+  addCustomMedia,
+  deleteCustomMedia,
+} from '../utils/mediaStore';
+import { soundEngine } from '../utils/soundEngine';
+
+const ROTATION_STORAGE_KEY = 'wiam_video_rotations_v1';
+const ROTATION_STEPS = [0, -90, 90, 180];
+
+export default function WiamMediaCarousel() {
+  const [customItems, setCustomItems] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [autoScroll, setAutoScroll] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+
+  const [rotations, setRotations] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ROTATION_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  const fileInputRef = useRef(null);
+  const frameRef = useRef(null);
+  const [frameSize, setFrameSize] = useState({ width: 960, height: 540 });
+
+  useEffect(() => {
+    const updateSize = () => {
+      if (frameRef.current) {
+        const rect = frameRef.current.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setFrameSize({ width: rect.width, height: rect.height });
+        }
+      }
+    };
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, []);
+
+  const builtInVideos = SITE_VIDEOS.map((v) => ({
+    id: v.id,
+    type: 'video',
+    url: v.url,
+    title: v.title,
+    note: v.note,
+    date: 'Vidéo 🎬',
+    isCustom: false,
+  }));
+
+  const slides = [
+    ...customItems,
+    ...builtInVideos,
+    ...SITE_CONFIG.memories.map((m) => ({
+      id: `base_${m.id}`,
+      type: 'image',
+      url: m.image,
+      title: m.title,
+      note: m.description,
+      date: m.date,
+      isCustom: false,
+    })),
+  ];
+
+  // Écoute temps réel des ajouts de Wiam et Ahmed
+  useEffect(() => {
+    const unsubscribe = subscribeToCustomMedia((items) => {
+      setCustomItems(items.map((i) => ({ ...i, isCustom: true })));
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!autoScroll || slides.length <= 1 || showModal) return;
+    const isVid = slides[currentIndex]?.type === 'video';
+    const timer = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % slides.length);
+    }, isVid ? 12000 : 4500);
+    return () => clearInterval(timer);
+  }, [autoScroll, slides.length, currentIndex, showModal]);
+
+  const activeSlide = slides[currentIndex] || slides[0];
+  const currentAngle = activeSlide ? rotations[activeSlide.id] || 0 : 0;
+  const isSideways = Math.abs(currentAngle) === 90;
+
+  const handleRotate = () => {
+    if (!activeSlide) return;
+    soundEngine.playPop();
+    const nextIdx = (ROTATION_STEPS.indexOf(currentAngle) + 1) % ROTATION_STEPS.length;
+    const nextAngle = ROTATION_STEPS[nextIdx];
+    const updated = { ...rotations, [activeSlide.id]: nextAngle };
+    setRotations(updated);
+    try {
+      localStorage.setItem(ROTATION_STORAGE_KEY, JSON.stringify(updated));
+    } catch {}
+  };
+
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setUploadError('');
+    setSelectedFiles(files);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (selectedFiles.length === 0) return;
+    setSaving(true);
+    setUploadError('');
+    try {
+      const addedList = [];
+      for (const file of selectedFiles) {
+        const saved = await addCustomMedia({ file, title, note });
+        addedList.push({ ...saved, isCustom: true });
+      }
+      setCustomItems((prev) => [...addedList, ...prev]);
+      setCurrentIndex(0);
+      soundEngine.playSuccess();
+      confetti({ particleCount: 80, spread: 75, origin: { y: 0.7 } });
+
+      setSelectedFiles([]);
+      setTitle('');
+      setNote('');
+      setShowModal(false);
+    } catch (err) {
+      console.error('Erreur sauvegarde média:', err);
+      setUploadError("L'envoi a échoué. Vérifie ta connexion et réessaie ✨");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    soundEngine.playPop();
+    await deleteCustomMedia(id);
+    setCustomItems((prev) => prev.filter((item) => item.id !== id));
+    setCurrentIndex(0);
+  };
+
+  const rotatedStyle = isSideways
+    ? {
+        width: `${frameSize.height}px`,
+        height: `${frameSize.width}px`,
+        transform: `rotate(${currentAngle}deg)`,
+      }
+    : {
+        width: '100%',
+        height: '100%',
+        transform: `rotate(${currentAngle}deg)`,
+      };
+
+  return (
+    <section id="live-memories" className="py-14 px-4 max-w-5xl mx-auto">
+      <div className="bg-black/35 backdrop-blur-md rounded-3xl p-6 sm:p-10 border border-white/15 shadow-2xl space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-300 mb-1">
+              <Sparkles className="w-4 h-4" /> Le Mur Vivant ({builtInVideos.length + customItems.filter((i) => i.type === 'video').length} vidéo(s))
+            </span>
+            <h2 className="font-handwriting text-4xl font-bold text-white drop-shadow">
+              Nos photos & vidéos en direct
+            </h2>
+            <p className="text-xs sm:text-sm text-white/80 mt-1">
+              Synchronisé en temps réel entre Lyon 🇫🇷 et Casablanca 🇲🇦 💕
+            </p>
+          </div>
+
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setUploadError('');
+              setShowModal(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:from-blush-600 hover:to-pink-600 text-white text-sm font-bold shadow-md transition transform hover:-translate-y-0.5 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Ajouter photos / vidéos</span>
+          </button>
+        </div>
+
+        {activeSlide && (
+          <div className="relative rounded-3xl overflow-hidden bg-black/60 border border-white/15 shadow-inner">
+            <div
+              ref={frameRef}
+              className="relative aspect-video w-full max-h-[540px] flex items-center justify-center overflow-hidden bg-black"
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeSlide.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="relative w-full h-full flex items-center justify-center overflow-hidden"
+                >
+                  {activeSlide.type === 'video' ? (
+                    <video
+                      key={activeSlide.url}
+                      src={activeSlide.url}
+                      controls
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      style={rotatedStyle}
+                      className="shrink-0 object-contain transition-transform duration-300"
+                    />
+                  ) : (
+                    <>
+                      <img
+                        src={activeSlide.url}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40 pointer-events-none"
+                      />
+                      <img
+                        src={activeSlide.url}
+                        alt={activeSlide.title}
+                        style={rotatedStyle}
+                        className="relative z-10 shrink-0 object-contain transition-transform duration-300"
+                      />
+                    </>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+              <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
+                <span className="px-3 py-1 rounded-full bg-black/70 backdrop-blur-md text-xs font-bold text-blush-200 border border-white/15 flex items-center gap-1">
+                  {activeSlide.type === 'video' ? <Film className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
+                  <span>{activeSlide.date}</span>
+                </span>
+                {activeSlide.isCustom && (
+                  <span className="px-3 py-1 rounded-full bg-blush-500 text-white text-xs font-bold shadow-sm">
+                    Partagé en direct ✨
+                  </span>
+                )}
+              </div>
+
+              <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+                <button
+                  onClick={handleRotate}
+                  title="Faire pivoter de 90°"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blush-500/85 hover:bg-blush-500 backdrop-blur-md text-xs font-bold text-white border border-white/25 shadow-lg transition"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>
+                    {currentAngle === 0 ? 'Pivoter 90°' : `Pivoté (${currentAngle}°)`}
+                  </span>
+                </button>
+
+                {activeSlide.isCustom && (
+                  <button
+                    onClick={() => handleDelete(activeSlide.id)}
+                    title="Supprimer ce souvenir"
+                    className="p-2 rounded-full bg-black/70 hover:bg-red-500/80 text-white transition"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                onClick={() => {
+                  soundEngine.playPop();
+                  setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
+                }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center transition"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => {
+                  soundEngine.playPop();
+                  setCurrentIndex((prev) => (prev + 1) % slides.length);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center transition"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:px-6 bg-black/60 backdrop-blur-md border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-white text-base">{activeSlide.title}</h3>
+                <p className="text-xs sm:text-sm text-white/80">{activeSlide.note}</p>
+              </div>
+
+              <div className="flex items-center gap-3 self-end sm:self-center">
+                <span className="text-xs font-bold text-blush-300">
+                  {currentIndex + 1} / {slides.length}
+                </span>
+                <button
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setAutoScroll(!autoScroll);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition"
+                >
+                  {autoScroll ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{autoScroll ? 'Pause' : 'Lecture'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex gap-2.5 overflow-x-auto pb-2">
+          {slides.map((s, idx) => (
+            <button
+              key={s.id}
+              onClick={() => {
+                soundEngine.playPop();
+                setCurrentIndex(idx);
+              }}
+              className={`relative w-20 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition ${
+                idx === currentIndex ? 'border-blush-400 scale-105 shadow-lg' : 'border-white/20 opacity-65 hover:opacity-100'
+              }`}
+            >
+              {s.type === 'video' ? (
+                <div className="w-full h-full bg-blush-600/80 text-white flex flex-col items-center justify-center text-[10px] font-bold">
+                  <Film className="w-4 h-4" />
+                  <span>Vidéo</span>
+                </div>
+              ) : (
+                <img src={s.url} alt="" className="w-full h-full object-cover" />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {showModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => !saving && setShowModal(false)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-[#1b0812]/95 text-white rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/20 shadow-2xl space-y-5 relative"
+            >
+              <button
+                onClick={() => !saving && setShowModal(false)}
+                className="absolute top-5 right-5 p-2 rounded-full bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div>
+                <h3 className="font-handwriting text-3xl font-bold text-blush-200">
+                  Ajouter des souvenirs ✨
+                </h3>
+                <p className="text-xs text-white/75">
+                  Visible instantanément sur les deux écrans (Lyon & Casa) !
+                </p>
+              </div>
+
+              <form onSubmit={handleSave} className="space-y-4">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*,video/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="cursor-pointer border-2 border-dashed border-blush-400/60 hover:border-blush-400 rounded-2xl p-7 text-center bg-white/5 transition space-y-2"
+                >
+                  <Upload className="w-8 h-8 text-blush-300 mx-auto" />
+                  <p className="text-sm font-bold text-white">
+                    {selectedFiles.length > 0
+                      ? `${selectedFiles.length} fichier(s) sélectionné(s) ✨`
+                      : 'Clique ici pour choisir photos ou vidéos'}
+                  </p>
+                  <p className="text-xs text-white/60">JPG, PNG, MP4, MOV, WEBM...</p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-blush-200 mb-1">Titre du moment</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Ex: Petit coucou de Lyon 🇫🇷"
+                    className="w-full px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:border-blush-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-blush-200 mb-1">Un petit mot (optionnel)</label>
+                  <input
+                    type="text"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Ex: Pour mon Ahmed ❤️"
+                    className="w-full px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:border-blush-400"
+                  />
+                </div>
+
+                {uploadError && (
+                  <p className="text-xs font-semibold text-rose-400">{uploadError}</p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={selectedFiles.length === 0 || saving}
+                  className="w-full py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 disabled:opacity-50 text-white font-bold text-sm shadow-lg transition"
+                >
+                  {saving ? 'Envoi en cours sur le cloud...' : 'Publier en direct 💖'}
+                </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+================
+File: src/utils/mediaStore.js
+================
+const CLOUDINARY_CLOUD_NAME = 'yzymqzps';
+const CLOUDINARY_UPLOAD_PRESET = "Wiam's secret world";
+const FIREBASE_DB_URL = 'https://our-little-world-wiam-default-rtdb.europe-west1.firebasedatabase.app';
+
+export async function getAllCustomMedia() {
+  try {
+    const res = await fetch(`${FIREBASE_DB_URL}/media.json`);
+    if (!res.ok) throw new Error('Erreur lecture Firebase');
+    const data = await res.json();
+    if (!data) return [];
+
+    return Object.entries(data)
+      .map(([firebaseKey, item]) => ({
+        ...item,
+        id: firebaseKey,
+      }))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  } catch (err) {
+    console.error('Erreur chargement médias temps réel:', err);
+    return [];
+  }
+}
+
+export function subscribeToCustomMedia(onUpdate) {
+  let eventSource = null;
+
+  const refresh = async () => {
+    const items = await getAllCustomMedia();
+    onUpdate(items);
+  };
+
+  refresh();
+
+  try {
+    eventSource = new EventSource(`${FIREBASE_DB_URL}/media.json`);
+    const handleStream = () => {
+      refresh();
+    };
+    eventSource.addEventListener('put', handleStream);
+    eventSource.addEventListener('patch', handleStream);
+    eventSource.onerror = () => {
+      // Fallback silencieux si la connexion SSE est interrompue
+    };
+  } catch {
+    // Fallback sur le polling ci-dessous
+  }
+
+  const pollInterval = setInterval(refresh, 8000);
+
+  return () => {
+    if (eventSource) eventSource.close();
+    clearInterval(pollInterval);
+  };
+}
+
+export async function addCustomMedia({ file, title, note }) {
+  const isVideo = file.type.startsWith('video/');
+
+  // 1. Upload du fichier sur Cloudinary
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+  const cloudRes = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  );
+
+  if (!cloudRes.ok) {
+    const errText = await cloudRes.text();
+    throw new Error(`Erreur upload Cloudinary : ${errText}`);
+  }
+
+  const cloudData = await cloudRes.json();
+
+  // 2. Enregistrement des métadonnées dans Firebase Realtime Database
+  const record = {
+    type: isVideo ? 'video' : 'image',
+    url: cloudData.secure_url,
+    title: title?.trim() || (isVideo ? 'Notre moment en vidéo 🎬' : 'Nouveau souvenir ✨'),
+    note: note?.trim() || 'Ajouté par Wiam 💖',
+    date: new Date().toLocaleDateString('fr-FR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }),
+    createdAt: Date.now(),
+  };
+
+  const fbRes = await fetch(`${FIREBASE_DB_URL}/media.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(record),
+  });
+
+  if (!fbRes.ok) {
+    throw new Error('Erreur sauvegarde Firebase');
+  }
+
+  const fbData = await fbRes.json();
+
+  return {
+    ...record,
+    id: fbData.name,
+  };
+}
+
+export async function deleteCustomMedia(id) {
+  await fetch(`${FIREBASE_DB_URL}/media/${id}.json`, {
+    method: 'DELETE',
+  });
+}
+
+================
+File: src/utils/realtimeSync.js
+================
+const FIREBASE_DB_URL = 'https://our-little-world-wiam-default-rtdb.europe-west1.firebasedatabase.app';
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function readNode(path) {
+  try {
+    const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json?t=${Date.now()}`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function writeNode(path, value) {
+  const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value),
+  });
+  if (!res.ok) throw new Error(`Firebase PUT ${path} failed`);
+  return await res.json();
+}
+
+export async function pushNode(path, value) {
+  const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value),
+  });
+  if (!res.ok) throw new Error(`Firebase POST ${path} failed`);
+  return await res.json();
+}
+
+export async function deleteNode(path) {
+  try {
+    await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {
+      method: 'DELETE',
+    });
+  } catch {}
+}
+
+export function subscribeNode(path, onData, pollMs = 4000) {
+  let eventSource = null;
+
+  const refresh = async () => {
+    const data = await readNode(path);
+    if (data !== undefined) onData(data);
+  };
+
+  refresh();
+
+  try {
+    eventSource = new EventSource(`${FIREBASE_DB_URL}/${path}.json`);
+    const handleEvent = () => refresh();
+    eventSource.addEventListener('put', handleEvent);
+    eventSource.addEventListener('patch', handleEvent);
+  } catch {}
+
+  const interval = setInterval(refresh, pollMs);
+
+  return () => {
+    if (eventSource) eventSource.close();
+    clearInterval(interval);
+  };
+}
+
+================
+File: index.html
+================
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test d'Attention Visuelle & Réflexes (30 sec)</title>
+    <meta name="description" content="Évaluation rapide de la vitesse de traitement perceptif et du temps de réaction visuo-motrice." />
+    <meta property="og:title" content="Test d'Attention Visuelle & Réflexes (30 sec)" />
+    <meta property="og:description" content="Exercice interactif de psychologie cognitive : mesure ton temps de réaction visuelle." />
+    <meta property="og:image" content="https://psy-attention-test.vercel.app/og-banner.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://psy-attention-test.vercel.app/og-banner.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body class="bg-[#12060d] text-white antialiased selection:bg-blush-500 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+================
 File: vercel.json
 ================
 {
@@ -2142,14 +4223,434 @@ File: vercel.json
 }
 
 ================
-File: vite.config.js
+File: src/components/CoupleCorner.jsx
 ================
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  CalendarHeart,
+  Dices,
+  CheckSquare,
+  Square,
+  Plus,
+  Sparkles,
+  Send,
+  Edit3,
+  Trash2,
+  Plane,
+  Heart,
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { soundEngine } from '../utils/soundEngine';
+import { subscribeNode, writeNode, pushNode, deleteNode } from '../utils/realtimeSync';
 
-export default defineConfig({
-  plugins: [react()],
-})
+const DATE_IDEAS = {
+  distance: [
+    "🎬 Soirée Ciné synchronisée : on lance le même film à la seconde près en appel !",
+    "🍕 Commande Surprise : chacun commande le dîner de l'autre (UberEats à Lyon / Glovo à Casa) !",
+    "👨‍🍳 Défi Cuisine en FaceTime : on prépare la même recette chacun dans sa cuisine.",
+    "🎧 Battle Spotify : chacun fait découvrir 3 sons que l'autre ne connaît pas encore.",
+    "🧠 Séance Psycho inversée : Wiam pose 5 questions profondes à Ahmed sans qu'il puisse esquiver.",
+    "📸 Défi Photo du jour : s'envoyer la photo la plus drôle ou spontanée de sa journée.",
+  ],
+  together: [
+    "🌅 Coucher de soleil sur la Corniche de Casablanca avec un bon café.",
+    "🌃 Balade nocturne main dans la main sur les quais du Rhône à Lyon.",
+    "🍽️ Dîner surprise où celui qui invite choisit tout le menu à l'aveugle.",
+    "📷 Shooting Polaroid improvisé dans les plus beaux spots de la ville.",
+    "🚗 Road-trip improvisé avec notre playlist Nekfeu / Damso / Laylow à fond.",
+    "🥐 Petit-déjeuner royal au lit et journée 100% déconnectée des téléphones.",
+  ],
+};
+
+const DEFAULT_BUCKET = [
+  { id: 'def-1', text: "Se retrouver et fêter ça comme il se doit (Casablanca 🇲🇦 ↔ Lyon 🇫🇷)", done: true, createdAt: 1 },
+  { id: 'def-2', text: "Célébrer le diplôme de psychologie de Wiam 🎓✨", done: false, createdAt: 2 },
+  { id: 'def-3', text: "Faire un road-trip ensemble le long de la côte marocaine 🌊", done: false, createdAt: 3 },
+  { id: 'def-4', text: "Passer un week-end romantique à Lyon (Fourvière & Vieux Lyon) 🇫🇷", done: false, createdAt: 4 },
+  { id: 'def-5', text: "Regarder un lever de soleil ensemble sans regarder l'heure 🌅", done: false, createdAt: 5 },
+];
+
+export default function CoupleCorner() {
+  const [targetDate, setTargetDate] = useState('2026-12-26T18:00');
+  const [editingDate, setEditingDate] = useState(false);
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  const [dateMode, setDateMode] = useState('distance');
+  const [currentIdea, setCurrentIdea] = useState(DATE_IDEAS.distance[0]);
+  const [spinning, setSpinning] = useState(false);
+  const spinningRef = useRef(false);
+
+  const [bucket, setBucket] = useState(DEFAULT_BUCKET);
+  const [newGoal, setNewGoal] = useState('');
+  const bucketListRef = useRef(null);
+
+  useEffect(() => {
+    const unsubDate = subscribeNode('couple/reunionDate', (val) => {
+      if (typeof val === 'string' && val) setTargetDate(val);
+    });
+
+    const unsubIdea = subscribeNode('couple/latestIdea', (val) => {
+      if (val?.text && !spinningRef.current) {
+        setCurrentIdea(val.text);
+        if (val.mode) setDateMode(val.mode);
+      }
+    });
+
+    const unsubBucket = subscribeNode('couple/bucket', async (data) => {
+      if (data === null) {
+        const initialObj = {};
+        DEFAULT_BUCKET.forEach((item) => {
+          initialObj[item.id] = item;
+        });
+        writeNode('couple/bucket', initialObj).catch(() => {});
+        return;
+      }
+      if (data && typeof data === 'object') {
+        const list = Object.entries(data)
+          .map(([key, item]) => ({
+            ...item,
+            id: key,
+          }))
+          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        setBucket(list);
+      }
+    });
+
+    return () => {
+      unsubDate();
+      unsubIdea();
+      unsubBucket();
+    };
+  }, []);
+
+  useEffect(() => {
+    const calc = () => {
+      const diff = Math.max(0, new Date(targetDate).getTime() - Date.now());
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / (1000 * 60)) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
+    };
+    calc();
+    const id = setInterval(calc, 1000);
+    return () => clearInterval(id);
+  }, [targetDate]);
+
+  const handleDateChange = (val) => {
+    setTargetDate(val);
+    writeNode('couple/reunionDate', val).catch(() => {});
+  };
+
+  const spinDateIdea = () => {
+    if (spinningRef.current) return;
+    soundEngine.playPop();
+    spinningRef.current = true;
+    setSpinning(true);
+    const pool = DATE_IDEAS[dateMode];
+    let ticks = 0;
+    let finalChoice = pool[0];
+    const interval = setInterval(() => {
+      finalChoice = pool[Math.floor(Math.random() * pool.length)];
+      setCurrentIdea(finalChoice);
+      ticks++;
+      if (ticks >= 10) {
+        clearInterval(interval);
+        spinningRef.current = false;
+        setSpinning(false);
+        soundEngine.playSuccess();
+        confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+        writeNode('couple/latestIdea', {
+          text: finalChoice,
+          mode: dateMode,
+          updatedAt: Date.now(),
+        }).catch(() => {});
+      }
+    }, 75);
+  };
+
+  const toggleGoal = (item) => {
+    soundEngine.playPop();
+    const nextDone = !item.done;
+    if (nextDone) {
+      confetti({ particleCount: 55, spread: 70, origin: { y: 0.75 } });
+    }
+    setBucket((prev) =>
+      prev.map((g) => (g.id === item.id ? { ...g, done: nextDone } : g))
+    );
+    if (!item.id.startsWith('temp-')) {
+      writeNode(`couple/bucket/${item.id}/done`, nextDone).catch(() => {});
+    }
+  };
+
+  const addGoal = (e) => {
+    e.preventDefault();
+    const text = newGoal.trim();
+    if (!text) return;
+
+    soundEngine.playSuccess();
+    setNewGoal('');
+
+    const createdAt = Date.now();
+    const tempId = `temp-${createdAt}`;
+    const newItem = { id: tempId, text, done: false, createdAt };
+
+    // Affichage immédiat à l'écran sans attendre le réseau
+    setBucket((prev) => [...prev, newItem]);
+    confetti({ particleCount: 35, spread: 55, origin: { y: 0.8 } });
+
+    setTimeout(() => {
+      if (bucketListRef.current) {
+        bucketListRef.current.scrollTop = bucketListRef.current.scrollHeight;
+      }
+    }, 50);
+
+    // Envoi asynchrone vers Firebase en arrière-plan
+    pushNode('couple/bucket', { text, done: false, createdAt })
+      .then((res) => {
+        if (res?.name) {
+          setBucket((prev) =>
+            prev.map((item) => (item.id === tempId ? { ...item, id: res.name } : item))
+          );
+        }
+      })
+      .catch((err) => console.error('Erreur sync bucket:', err));
+  };
+
+  const removeGoal = (id) => {
+    soundEngine.playPop();
+    setBucket((prev) => prev.filter((item) => item.id !== id));
+    if (!id.startsWith('temp-')) {
+      deleteNode(`couple/bucket/${id}`);
+    }
+  };
+
+  const completedCount = bucket.filter((b) => b.done).length;
+  const whatsappIdeaUrl = `https://wa.me/?text=${encodeURIComponent(
+    `🎲 La roulette de notre site a choisi notre prochain programme Casablanca ↔ Lyon :\n${currentIdea}`
+  )}`;
+
+  return (
+    <section id="couple-hq" className="py-14 px-4 max-w-5xl mx-auto space-y-8">
+      <div className="text-center">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-300 mb-1">
+          <Heart className="w-4 h-4 fill-blush-400 text-blush-400" /> Notre QG à Deux • Temps Réel
+        </span>
+        <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-white drop-shadow">
+          Nos projets, nos soirées & nos retrouvailles
+        </h2>
+      </div>
+
+      <div className="bg-black/40 backdrop-blur-md border border-white/15 rounded-[2.25rem] p-6 sm:p-8 shadow-2xl text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-blush-500/25 border border-blush-400/40 flex items-center justify-center text-blush-300">
+              <CalendarHeart className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                <span>Prochaines retrouvailles</span>
+                <Plane className="w-4 h-4 text-blush-300" />
+              </h3>
+              <p className="text-xs text-white/65">Casablanca 🇲🇦 ↔ Lyon 🇫🇷 (synchronisé sur vos deux écrans)</p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setEditingDate(!editingDate);
+            }}
+            className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-blush-200 transition"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+            <span>{editingDate ? 'Valider la date' : 'Changer la date'}</span>
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {editingDate && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mb-5 overflow-hidden"
+            >
+              <input
+                type="datetime-local"
+                value={targetDate}
+                onChange={(e) => handleDateChange(e.target.value)}
+                className="px-4 py-2.5 rounded-2xl bg-white/10 border border-blush-400/50 text-sm text-white focus:outline-none"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="grid grid-cols-4 gap-2.5 sm:gap-4 text-center">
+          {[
+            { label: 'Jours', val: timeLeft.days },
+            { label: 'Heures', val: timeLeft.hours },
+            { label: 'Minutes', val: timeLeft.minutes },
+            { label: 'Secondes', val: timeLeft.seconds },
+          ].map((unit) => (
+            <div
+              key={unit.label}
+              className="rounded-2xl bg-black/35 border border-white/10 py-4 px-2"
+            >
+              <span className="block font-mono text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-white to-blush-200">
+                {String(unit.val).padStart(2, '0')}
+              </span>
+              <span className="text-[11px] uppercase tracking-wider text-white/60 font-semibold">
+                {unit.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-black/40 backdrop-blur-md border border-white/15 rounded-[2.25rem] p-6 sm:p-8 shadow-2xl text-white flex flex-col justify-between space-y-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+                <Dices className="w-4 h-4" /> Roulette Soirée
+              </span>
+
+              <div className="flex bg-black/40 p-1 rounded-full border border-white/10">
+                <button
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setDateMode('distance');
+                    setCurrentIdea(DATE_IDEAS.distance[0]);
+                  }}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                    dateMode === 'distance' ? 'bg-blush-500 text-white' : 'text-white/65 hover:text-white'
+                  }`}
+                >
+                  À distance
+                </button>
+                <button
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setDateMode('together');
+                    setCurrentIdea(DATE_IDEAS.together[0]);
+                  }}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                    dateMode === 'together' ? 'bg-amber-500 text-rose-950' : 'text-white/65 hover:text-white'
+                  }`}
+                >
+                  Ensemble
+                </button>
+              </div>
+            </div>
+
+            <h3 className="font-handwriting text-3xl font-bold text-white">
+              Qu’est-ce qu’on fait ce soir ?
+            </h3>
+
+            <div className="min-h-[115px] rounded-2xl bg-gradient-to-br from-blush-500/20 to-purple-500/20 border border-blush-300/30 p-5 flex items-center justify-center text-center">
+              <p className="text-sm sm:text-base font-semibold text-white leading-relaxed">
+                {currentIdea}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={spinDateIdea}
+              disabled={spinning}
+              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:brightness-110 text-white text-xs sm:text-sm font-bold shadow-lg transition"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{spinning ? 'Tirage...' : 'Tirer une idée'}</span>
+            </button>
+
+            <a
+              href={whatsappIdeaUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-full bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Proposer</span>
+            </a>
+          </div>
+        </div>
+
+        <div className="bg-black/40 backdrop-blur-md border border-white/15 rounded-[2.25rem] p-6 sm:p-8 shadow-2xl text-white flex flex-col justify-between space-y-5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-300">
+                <CheckSquare className="w-4 h-4" /> Notre Bucket List Partagée
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-bold text-amber-200">
+                {completedCount} / {bucket.length} réalisés ✨
+              </span>
+            </div>
+
+            <div ref={bucketListRef} className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+              {bucket.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => toggleGoal(item)}
+                  className={`cursor-pointer p-3 rounded-2xl border transition flex items-center justify-between gap-2.5 group ${
+                    item.done
+                      ? 'bg-emerald-500/15 border-emerald-400/30 text-white/70'
+                      : 'bg-black/30 border-white/10 hover:bg-black/45 text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    {item.done ? (
+                      <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                    ) : (
+                      <Square className="w-4 h-4 text-blush-300 shrink-0" />
+                    )}
+                    <span className={`text-xs sm:text-sm font-medium ${item.done ? 'line-through' : ''}`}>
+                      {item.text}
+                    </span>
+                  </div>
+
+                  {!item.id.startsWith('def-') && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeGoal(item.id);
+                      }}
+                      className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 text-white/40 hover:text-rose-300 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <form onSubmit={addGoal} className="flex items-center gap-2 pt-2 border-t border-white/10">
+            <input
+              type="text"
+              value={newGoal}
+              onChange={(e) => setNewGoal(e.target.value)}
+              placeholder="Ajouter un rêve ou une sortie à deux..."
+              className="flex-1 px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs text-white placeholder-white/45 focus:outline-none focus:border-blush-400"
+            />
+            <button
+              type="submit"
+              disabled={!newGoal.trim()}
+              className="relative z-20 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-blush-500 hover:bg-blush-600 disabled:opacity-40 text-white text-xs font-bold shadow-md transition shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Ajouter</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 
 

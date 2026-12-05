@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Music, ExternalLink, Plus, Sparkles, Trash2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { SITE_CONFIG } from '../data/config';
@@ -13,10 +13,7 @@ export default function PlaylistSection() {
 
   useEffect(() => {
     const unsub = subscribeNode('playlist', (data) => {
-      if (!data) {
-        setSharedTracks([]);
-        return;
-      }
+      if (!data) return;
       const list = Object.entries(data)
         .map(([id, item]) => ({ ...item, id, isCustom: true }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -29,18 +26,41 @@ export default function PlaylistSection() {
     e.preventDefault();
     if (!title.trim() || !artist.trim()) return;
     soundEngine.playSuccess();
-    const q = encodeURIComponent(`${artist.trim()} ${title.trim()}`);
-    await pushNode('playlist', {
-      title: title.trim(),
-      artist: artist.trim(),
+
+    const cleanTitle = title.trim();
+    const cleanArtist = artist.trim();
+    const q = encodeURIComponent(`${cleanArtist} ${cleanTitle}`);
+    const newTrack = {
+      title: cleanTitle,
+      artist: cleanArtist,
       vibe: `Ajouté en direct par ${addedBy} ✨`,
       spotifyUrl: `https://open.spotify.com/search/${q}`,
       youtubeUrl: `https://www.youtube.com/results?search_query=${q}`,
       createdAt: Date.now(),
-    });
-    confetti({ particleCount: 40, spread: 60, origin: { y: 0.75 } });
+    };
+
+    const tempId = `temp_${Date.now()}`;
+    setSharedTracks((prev) => [{ ...newTrack, id: tempId, isCustom: true }, ...prev]);
     setTitle('');
     setArtist('');
+    confetti({ particleCount: 40, spread: 60, origin: { y: 0.75 } });
+
+    try {
+      const res = await pushNode('playlist', newTrack);
+      if (res?.name) {
+        setSharedTracks((prev) =>
+          prev.map((t) => (t.id === tempId ? { ...t, id: res.name } : t))
+        );
+      }
+    } catch (err) {
+      console.error('Erreur ajout playlist:', err);
+    }
+  };
+
+  const handleRemoveTrack = (id) => {
+    soundEngine.playPop();
+    setSharedTracks((prev) => prev.filter((t) => t.id !== id));
+    deleteNode(`playlist/${id}`);
   };
 
   const allTracks = [...sharedTracks, ...SITE_CONFIG.playlist];
@@ -135,7 +155,7 @@ export default function PlaylistSection() {
               </a>
               {track.isCustom && (
                 <button
-                  onClick={() => deleteNode(`playlist/${track.id}`)}
+                  onClick={() => handleRemoveTrack(track.id)}
                   className="p-1.5 rounded-full bg-white/10 hover:bg-rose-500/40 text-white/60 hover:text-white transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

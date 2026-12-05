@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquareHeart, Send, Lock, X, Sparkles, Trash2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -26,10 +26,7 @@ export default function SecretChatPanel({ externalOpen = false, onCloseExternal 
 
   useEffect(() => {
     const unsub = subscribeNode('secretChat', (data) => {
-      if (!data) {
-        setMessages([]);
-        return;
-      }
+      if (!data) return;
       const list = Object.entries(data)
         .map(([id, m]) => ({ ...m, id }))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -62,14 +59,34 @@ export default function SecretChatPanel({ externalOpen = false, onCloseExternal 
     e.preventDefault();
     if (!text.trim()) return;
     soundEngine.playPop();
+
     const content = text.trim();
-    setText('');
-    await pushNode('secretChat', {
+    const msgObj = {
       author,
       text: content,
       time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
       createdAt: Date.now(),
-    });
+    };
+    const tempId = `temp_${Date.now()}`;
+
+    setMessages((prev) => [...prev, { ...msgObj, id: tempId }]);
+    setText('');
+
+    try {
+      const res = await pushNode('secretChat', msgObj);
+      if (res?.name) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === tempId ? { ...m, id: res.name } : m))
+        );
+      }
+    } catch (err) {
+      console.error('Erreur envoi message secret:', err);
+    }
+  };
+
+  const handleDeleteMsg = (id) => {
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+    deleteNode(`secretChat/${id}`);
   };
 
   return (
@@ -196,7 +213,7 @@ export default function SecretChatPanel({ externalOpen = false, onCloseExternal 
                               </div>
                               <p className="leading-relaxed">{m.text}</p>
                               <button
-                                onClick={() => deleteNode(`secretChat/${m.id}`)}
+                                onClick={() => handleDeleteMsg(m.id)}
                                 className="opacity-0 group-hover:opacity-100 absolute -top-2 -right-2 p-1 rounded-full bg-black/80 text-white/60 hover:text-rose-400 transition"
                               >
                                 <Trash2 className="w-3 h-3" />
