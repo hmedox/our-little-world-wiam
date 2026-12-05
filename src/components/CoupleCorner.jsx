@@ -391,9 +391,10 @@ export default function CoupleCorner() {
             <button
               type="submit"
               disabled={!newGoal.trim() || addingGoal}
-              className="p-2.5 rounded-full bg-blush-500 hover:bg-blush-600 disabled:opacity-40 text-white transition"
+              className="relative z-20 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-blush-500 hover:bg-blush-600 disabled:opacity-40 text-white text-xs font-bold shadow-md transition shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
+              <span>{addingGoal ? '...' : 'Ajouter'}</span>
             </button>
           </form>
         </div>
@@ -401,3 +402,4 @@ export default function CoupleCorner() {
     </section>
   );
 }
+
