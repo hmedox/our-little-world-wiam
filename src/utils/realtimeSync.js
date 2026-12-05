@@ -15,7 +15,6 @@
 export const FIREBASE_DB_URL =
   'https://our-little-world-wiam-default-rtdb.europe-west1.firebasedatabase.app';
 
-const CACHE_PREFIX = 'wiam_rtdb_v2_cache_';
 const OUTBOX_KEY = 'wiam_rtdb_v2_outbox';
 const LEGACY_CACHE_PREFIX = 'wiam_rtdb_cache_';
 const LEGACY_MEDIA_KEY = 'wiam_custom_media_fallback_v1';
@@ -83,7 +82,6 @@ function enqueue(op) {
 }
 
 let flushing = false;
-let flushGeneration = 0;
 
 async function sendOp(op) {
   const url = `${FIREBASE_DB_URL}/${op.path}.json`;
@@ -112,6 +110,12 @@ export async function flushOutbox() {
       }
       if (!res.ok && (res.status >= 500 || res.status === 429)) break;
       if (!res.ok) console.warn(`Firebase a refusé ${op.type} ${op.path} (${res.status})`);
+      // Écriture confirmée : on l'applique à la copie serveur pour éviter tout clignotement
+      // (les incréments serveur arriveront par le flux temps réel).
+      if (res.ok && !hasServerValue(op.value)) {
+        serverTree = applyAt(serverTree, splitPath(op.path), op);
+        persistTree();
+      }
       outbox.shift();
       saveOutbox();
       changed = true;
@@ -119,10 +123,7 @@ export async function flushOutbox() {
   } finally {
     flushing = false;
   }
-  if (changed) {
-    flushGeneration++;
-    refreshAll();
-  }
+  if (changed) notifyAll();
 }
 
 /* ------------------------------------------------------------------ */
@@ -184,104 +185,124 @@ function overlay(path, serverValue) {
 
 /* ------------------------------------------------------------------ */
 /*  Lecture & abonnements                                              */
+/*                                                                     */
+/*  Firebase REST est servi en HTTP/1.1 : un navigateur n'ouvre que 6  */
+/*  connexions simultanées par serveur. Avec un flux SSE par section,  */
+/*  toutes les connexions étaient occupées et les lectures/écritures   */
+/*  restaient bloquées. On utilise donc UN SEUL flux pour toute la     */
+/*  base, partagé par toutes les sections.                             */
 /* ------------------------------------------------------------------ */
 
-const subscribers = new Set(); // { path, onData, lastServer }
+const TREE_KEY = 'wiam_rtdb_v2_tree';
+let serverTree = lsGet(TREE_KEY); // dernière copie connue de la base
+let liveConnected = false;
+let eventSource = null;
+let reconnectTimer = null;
+const subscribers = new Set(); // { path, onData }
 
-function notify(sub) {
-  sub.onData(overlay(sub.path, sub.lastServer));
+let persistTimer = null;
+function persistTree() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => lsSet(TREE_KEY, serverTree), 400);
+}
+
+function viewOf(path) {
+  return overlay(path, getAt(serverTree, splitPath(path)));
 }
 
 function notifyAll() {
-  subscribers.forEach(notify);
+  subscribers.forEach((sub) => sub.onData(viewOf(sub.path)));
 }
 
-function refreshAll() {
-  subscribers.forEach((sub) => sub.refresh());
+/** Applique une valeur serveur reçue à `path` dans la copie locale. */
+function applyServer(path, data, merge = false) {
+  const parts = splitPath(path);
+  if (merge && data && typeof data === 'object') {
+    Object.entries(data).forEach(([k, v]) => {
+      serverTree = applyAt(serverTree, [...parts, k], { type: 'set', value: v });
+    });
+  } else {
+    serverTree = applyAt(serverTree, parts, { type: 'set', value: data });
+  }
+  persistTree();
 }
 
-/** Lit la valeur serveur. Renvoie { ok, value }. */
+function connectLive() {
+  if (eventSource || typeof EventSource === 'undefined') return;
+  try {
+    eventSource = new EventSource(`${FIREBASE_DB_URL}/.json`);
+  } catch {
+    eventSource = null;
+    return;
+  }
+  const handle = (merge) => (e) => {
+    try {
+      const { path, data } = JSON.parse(e.data);
+      liveConnected = true;
+      applyServer(path, data, merge);
+      notifyAll();
+    } catch {}
+  };
+  eventSource.addEventListener('put', handle(false));
+  eventSource.addEventListener('patch', handle(true));
+  const restart = () => {
+    liveConnected = false;
+    if (eventSource) eventSource.close();
+    eventSource = null;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connectLive, 3000);
+  };
+  eventSource.addEventListener('cancel', restart);
+  eventSource.addEventListener('auth_revoked', restart);
+  eventSource.onerror = () => {
+    liveConnected = false;
+    if (eventSource && eventSource.readyState === 2) restart(); // CLOSED
+  };
+}
+
+/** Lecture ponctuelle d'un chemin (une seule requête). */
 async function fetchServer(path) {
   try {
     const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {}, 12000);
-    if (!res.ok) return { ok: false };
-    const value = await res.json();
-    lsSet(CACHE_PREFIX + path, value);
-    return { ok: true, value };
+    if (!res.ok) return false;
+    applyServer(path, await res.json());
+    return true;
   } catch {
-    return { ok: false };
+    return false;
   }
+}
+
+let polling = false;
+/** Secours si le flux temps réel est coupé : relit toute la base en 1 requête. */
+async function pollIfOffline() {
+  if (liveConnected || polling || subscribers.size === 0) return;
+  polling = true;
+  try {
+    if (await fetchServer('')) notifyAll();
+  } finally {
+    polling = false;
+  }
+}
+
+function resync() {
+  connectLive();
+  flushOutbox();
+  pollIfOffline();
 }
 
 export async function readNode(path) {
   path = normPath(path);
-  const r = await fetchServer(path);
-  const server = r.ok ? r.value : lsGet(CACHE_PREFIX + path);
-  return overlay(path, server);
+  if (!liveConnected) await fetchServer(path);
+  return viewOf(path);
 }
 
-export function subscribeNode(path, onData, pollMs = 5000) {
-  path = normPath(path);
-  let closed = false;
-  let eventSource = null;
-  let inFlight = false;
-  let again = false;
-
-  const sub = {
-    path,
-    onData: (v) => {
-      if (!closed) onData(v);
-    },
-    lastServer: lsGet(CACHE_PREFIX + path),
-    refresh: async () => {
-      if (closed) return;
-      if (inFlight) {
-        again = true;
-        return;
-      }
-      inFlight = true;
-      try {
-        do {
-          again = false;
-          const gen = flushGeneration;
-          const r = await fetchServer(path);
-          // Si une écriture a abouti pendant la lecture, la réponse peut être périmée
-          if (gen !== flushGeneration) {
-            again = true;
-            continue;
-          }
-          if (r.ok) {
-            sub.lastServer = r.value;
-            notify(sub);
-          }
-        } while (again && !closed);
-      } finally {
-        inFlight = false;
-      }
-    },
-  };
-
+export function subscribeNode(path, onData) {
+  const sub = { path: normPath(path), onData };
   subscribers.add(sub);
-  notify(sub); // affichage immédiat depuis le cache
-  sub.refresh();
-
-  try {
-    eventSource = new EventSource(`${FIREBASE_DB_URL}/${path}.json`);
-    const onEvent = () => sub.refresh();
-    eventSource.addEventListener('put', onEvent);
-    eventSource.addEventListener('patch', onEvent);
-  } catch {}
-
-  const interval = setInterval(() => {
-    flushOutbox();
-    sub.refresh();
-  }, pollMs);
-
+  onData(viewOf(sub.path)); // affichage immédiat depuis la dernière copie connue
+  connectLive();
   return () => {
-    closed = true;
     subscribers.delete(sub);
-    if (eventSource) eventSource.close();
-    clearInterval(interval);
   };
 }
 
@@ -364,15 +385,10 @@ function migrateLegacyLocalData() {
 if (typeof window !== 'undefined') {
   migrateLegacyLocalData();
   flushOutbox();
-  window.addEventListener('online', () => {
-    flushOutbox();
-    refreshAll();
-  });
+  window.addEventListener('online', resync);
+  setInterval(resync, 5000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      flushOutbox();
-      refreshAll();
-    }
+    if (document.visibilityState === 'visible') resync();
   });
   // Dernière chance d'envoyer avant de quitter la page
   window.addEventListener('pagehide', () => flushOutbox());
