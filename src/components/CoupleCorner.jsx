@@ -15,9 +15,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { soundEngine } from '../utils/soundEngine';
-
-const REUNION_KEY = 'wiam_ahmed_reunion_date_v1';
-const BUCKET_KEY = 'wiam_ahmed_bucket_list_v1';
+import { subscribeNode, writeNode, pushNode, deleteNode } from '../utils/realtimeSync';
 
 const DATE_IDEAS = {
   distance: [
@@ -39,24 +37,65 @@ const DATE_IDEAS = {
 };
 
 const DEFAULT_BUCKET = [
-  { id: 'b-1', text: "Se retrouver et fêter ça comme il se doit (Casablanca 🇲🇦 ↔ Lyon 🇫🇷)", done: true },
-  { id: 'b-2', text: "Célébrer le diplôme de psychologie de Wiam 🎓✨", done: false },
-  { id: 'b-3', text: "Faire un road-trip ensemble le long de la côte marocaine 🌊", done: false },
-  { id: 'b-4', text: "Passer un week-end romantique à Lyon (Fourvière & Vieux Lyon) 🇫🇷", done: false },
-  { id: 'b-5', text: "Regarder un lever de soleil ensemble sans regarder l'heure 🌅", done: false },
+  { id: 'def-1', text: "Se retrouver et fêter ça comme il se doit (Casablanca 🇲🇦 ↔ Lyon 🇫🇷)", done: true, createdAt: 1 },
+  { id: 'def-2', text: "Célébrer le diplôme de psychologie de Wiam 🎓✨", done: false, createdAt: 2 },
+  { id: 'def-3', text: "Faire un road-trip ensemble le long de la côte marocaine 🌊", done: false, createdAt: 3 },
+  { id: 'def-4', text: "Passer un week-end romantique à Lyon (Fourvière & Vieux Lyon) 🇫🇷", done: false, createdAt: 4 },
+  { id: 'def-5', text: "Regarder un lever de soleil ensemble sans regarder l'heure 🌅", done: false, createdAt: 5 },
 ];
 
 export default function CoupleCorner() {
-  // 1. Compte à rebours retrouvailles
-  const [targetDate, setTargetDate] = useState(() => {
-    try {
-      return localStorage.getItem(REUNION_KEY) || '2026-12-26T18:00';
-    } catch {
-      return '2026-12-26T18:00';
-    }
-  });
+  const [targetDate, setTargetDate] = useState('2026-12-26T18:00');
   const [editingDate, setEditingDate] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  const [dateMode, setDateMode] = useState('distance');
+  const [currentIdea, setCurrentIdea] = useState(DATE_IDEAS.distance[0]);
+  const [spinning, setSpinning] = useState(false);
+
+  const [bucket, setBucket] = useState(DEFAULT_BUCKET);
+  const [newGoal, setNewGoal] = useState('');
+  const [addingGoal, setAddingGoal] = useState(false);
+
+  useEffect(() => {
+    const unsubDate = subscribeNode('couple/reunionDate', (val) => {
+      if (typeof val === 'string' && val) setTargetDate(val);
+    });
+
+    const unsubIdea = subscribeNode('couple/latestIdea', (val) => {
+      if (val?.text && !spinning) {
+        setCurrentIdea(val.text);
+        if (val.mode) setDateMode(val.mode);
+      }
+    });
+
+    const unsubBucket = subscribeNode('couple/bucket', async (data) => {
+      if (data === null) {
+        const initialObj = {};
+        DEFAULT_BUCKET.forEach((item) => {
+          initialObj[item.id] = item;
+        });
+        await writeNode('couple/bucket', initialObj);
+        setBucket(DEFAULT_BUCKET);
+        return;
+      }
+      if (data && typeof data === 'object') {
+        const list = Object.entries(data)
+          .map(([key, item]) => ({
+            ...item,
+            id: key,
+          }))
+          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        setBucket(list);
+      }
+    });
+
+    return () => {
+      unsubDate();
+      unsubIdea();
+      unsubBucket();
+    };
+  }, [spinning]);
 
   useEffect(() => {
     const calc = () => {
@@ -73,17 +112,10 @@ export default function CoupleCorner() {
     return () => clearInterval(id);
   }, [targetDate]);
 
-  const handleDateChange = (val) => {
+  const handleDateChange = async (val) => {
     setTargetDate(val);
-    try {
-      localStorage.setItem(REUNION_KEY, val);
-    } catch {}
+    await writeNode('couple/reunionDate', val);
   };
-
-  // 2. Roulette Date Night
-  const [dateMode, setDateMode] = useState('distance'); // 'distance' | 'together'
-  const [currentIdea, setCurrentIdea] = useState(DATE_IDEAS.distance[0]);
-  const [spinning, setSpinning] = useState(false);
 
   const spinDateIdea = () => {
     if (spinning) return;
@@ -91,62 +123,59 @@ export default function CoupleCorner() {
     setSpinning(true);
     const pool = DATE_IDEAS[dateMode];
     let ticks = 0;
-    const interval = setInterval(() => {
-      setCurrentIdea(pool[Math.floor(Math.random() * pool.length)]);
+    let finalChoice = pool[0];
+    const interval = setInterval(async () => {
+      finalChoice = pool[Math.floor(Math.random() * pool.length)];
+      setCurrentIdea(finalChoice);
       ticks++;
       if (ticks >= 10) {
         clearInterval(interval);
         setSpinning(false);
         soundEngine.playSuccess();
         confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
+        await writeNode('couple/latestIdea', {
+          text: finalChoice,
+          mode: dateMode,
+          updatedAt: Date.now(),
+        });
       }
     }, 75);
   };
 
-  // 3. Bucket List à deux
-  const [bucket, setBucket] = useState(() => {
-    try {
-      const saved = localStorage.getItem(BUCKET_KEY);
-      return saved ? JSON.parse(saved) : DEFAULT_BUCKET;
-    } catch {
-      return DEFAULT_BUCKET;
+  const toggleGoal = async (item) => {
+    soundEngine.playPop();
+    const nextDone = !item.done;
+    if (nextDone) {
+      confetti({ particleCount: 55, spread: 70, origin: { y: 0.75 } });
     }
-  });
-  const [newGoal, setNewGoal] = useState('');
-
-  const saveBucket = (next) => {
-    setBucket(next);
-    try {
-      localStorage.setItem(BUCKET_KEY, JSON.stringify(next));
-    } catch {}
+    setBucket((prev) =>
+      prev.map((g) => (g.id === item.id ? { ...g, done: nextDone } : g))
+    );
+    await writeNode(`couple/bucket/${item.id}/done`, nextDone);
   };
 
-  const toggleGoal = (id) => {
-    soundEngine.playPop();
-    const updated = bucket.map((item) => {
-      if (item.id === id) {
-        const nextDone = !item.done;
-        if (nextDone) {
-          confetti({ particleCount: 55, spread: 70, origin: { y: 0.75 } });
-        }
-        return { ...item, done: nextDone };
-      }
-      return item;
-    });
-    saveBucket(updated);
-  };
-
-  const addGoal = (e) => {
+  const addGoal = async (e) => {
     e.preventDefault();
-    if (!newGoal.trim()) return;
+    if (!newGoal.trim() || addingGoal) return;
+    setAddingGoal(true);
     soundEngine.playSuccess();
-    saveBucket([...bucket, { id: `b_${Date.now()}`, text: newGoal.trim(), done: false }]);
+    const text = newGoal.trim();
     setNewGoal('');
+    try {
+      await pushNode('couple/bucket', {
+        text,
+        done: false,
+        createdAt: Date.now(),
+      });
+    } finally {
+      setAddingGoal(false);
+    }
   };
 
-  const removeGoal = (id) => {
+  const removeGoal = async (id) => {
     soundEngine.playPop();
-    saveBucket(bucket.filter((item) => item.id !== id));
+    setBucket((prev) => prev.filter((item) => item.id !== id));
+    await deleteNode(`couple/bucket/${id}`);
   };
 
   const completedCount = bucket.filter((b) => b.done).length;
@@ -158,14 +187,13 @@ export default function CoupleCorner() {
     <section id="couple-hq" className="py-14 px-4 max-w-5xl mx-auto space-y-8">
       <div className="text-center">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-300 mb-1">
-          <Heart className="w-4 h-4 fill-blush-400 text-blush-400" /> Nos projets
+          <Heart className="w-4 h-4 fill-blush-400 text-blush-400" /> Notre QG à Deux • Temps Réel
         </span>
         <h2 className="font-handwriting text-4xl sm:text-5xl font-bold text-white drop-shadow">
-          Entre Casablanca et Lyon
+          Nos projets, nos soirées & nos retrouvailles
         </h2>
       </div>
 
-      {/* Bloc 1 : Compte à rebours des prochaines retrouvailles */}
       <div className="bg-black/40 backdrop-blur-md border border-white/15 rounded-[2.25rem] p-6 sm:p-8 shadow-2xl text-white">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-2.5">
@@ -177,7 +205,7 @@ export default function CoupleCorner() {
                 <span>Prochaines retrouvailles</span>
                 <Plane className="w-4 h-4 text-blush-300" />
               </h3>
-              <p className="text-xs text-white/65">Casablanca 🇲🇦 ↔ Lyon 🇫🇷</p>
+              <p className="text-xs text-white/65">Casablanca 🇲🇦 ↔ Lyon 🇫🇷 (synchronisé sur vos deux écrans)</p>
             </div>
           </div>
 
@@ -233,9 +261,7 @@ export default function CoupleCorner() {
         </div>
       </div>
 
-      {/* Grille 2 colonnes : Roulette Date Night + Bucket List */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Bloc 2 : Roulette Date Night */}
         <div className="bg-black/40 backdrop-blur-md border border-white/15 rounded-[2.25rem] p-6 sm:p-8 shadow-2xl text-white flex flex-col justify-between space-y-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -272,7 +298,7 @@ export default function CoupleCorner() {
             </div>
 
             <h3 className="font-handwriting text-3xl font-bold text-white">
-              Idée pour ce soir
+              Qu’est-ce qu’on fait ce soir ?
             </h3>
 
             <div className="min-h-[115px] rounded-2xl bg-gradient-to-br from-blush-500/20 to-purple-500/20 border border-blush-300/30 p-5 flex items-center justify-center text-center">
@@ -304,12 +330,11 @@ export default function CoupleCorner() {
           </div>
         </div>
 
-        {/* Bloc 3 : Bucket List à deux */}
         <div className="bg-black/40 backdrop-blur-md border border-white/15 rounded-[2.25rem] p-6 sm:p-8 shadow-2xl text-white flex flex-col justify-between space-y-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blush-300">
-                <CheckSquare className="w-4 h-4" /> Notre Bucket List
+                <CheckSquare className="w-4 h-4" /> Notre Bucket List Partagée
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-bold text-amber-200">
                 {completedCount} / {bucket.length} réalisés ✨
@@ -320,7 +345,7 @@ export default function CoupleCorner() {
               {bucket.map((item) => (
                 <div
                   key={item.id}
-                  onClick={() => toggleGoal(item.id)}
+                  onClick={() => toggleGoal(item)}
                   className={`cursor-pointer p-3 rounded-2xl border transition flex items-center justify-between gap-2.5 group ${
                     item.done
                       ? 'bg-emerald-500/15 border-emerald-400/30 text-white/70'
@@ -338,14 +363,14 @@ export default function CoupleCorner() {
                     </span>
                   </div>
 
-                  {item.id.startsWith('b_') && (
+                  {!item.id.startsWith('def-') && (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         removeGoal(item.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 text-white/40 hover:text-rose-300 transition"
+                      className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 text-white/40 hover:text-rose-300 transition"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -365,7 +390,7 @@ export default function CoupleCorner() {
             />
             <button
               type="submit"
-              disabled={!newGoal.trim()}
+              disabled={!newGoal.trim() || addingGoal}
               className="p-2.5 rounded-full bg-blush-500 hover:bg-blush-600 disabled:opacity-40 text-white transition"
             >
               <Plus className="w-4 h-4" />
@@ -376,5 +401,3 @@ export default function CoupleCorner() {
     </section>
   );
 }
-
-

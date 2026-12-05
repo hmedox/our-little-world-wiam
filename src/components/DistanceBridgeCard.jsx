@@ -1,9 +1,9 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plane, HeartHandshake, Sparkles, Clock } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { getProgress, saveProgress } from '../utils/storage';
 import { soundEngine } from '../utils/soundEngine';
+import { subscribeNode, writeNode } from '../utils/realtimeSync';
 
 const SWEET_PULSES = [
   "Signal Lyon → Casablanca : « Tu me manques déjà, ma Lova 💖 »",
@@ -15,13 +15,31 @@ const SWEET_PULSES = [
 
 export default function DistanceBridgeCard() {
   const [now, setNow] = useState(() => new Date());
-  const [pulseCount, setPulseCount] = useState(() => getProgress().heartPulses || 0);
+  const [pulseCount, setPulseCount] = useState(0);
   const [flyingHeart, setFlyingHeart] = useState(false);
   const [toast, setToast] = useState('');
+  const lastSeenAtRef = useRef(0);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const unsub = subscribeNode('bridge', (data) => {
+      if (!data) return;
+      if (typeof data.count === 'number') setPulseCount(data.count);
+      if (data.lastPulse && data.lastPulse.at && data.lastPulse.at !== lastSeenAtRef.current) {
+        const isInitial = lastSeenAtRef.current === 0;
+        lastSeenAtRef.current = data.lastPulse.at;
+        setToast(data.lastPulse.text);
+        if (!isInitial) {
+          setFlyingHeart(true);
+          setTimeout(() => setFlyingHeart(false), 1400);
+        }
+      }
+    });
+    return () => unsub();
   }, []);
 
   const formatZoneTime = (timeZone) => {
@@ -40,15 +58,22 @@ export default function DistanceBridgeCard() {
   const casaTime = formatZoneTime('Africa/Casablanca');
   const lyonTime = formatZoneTime('Europe/Paris');
 
-  const sendHeartPulse = () => {
+  const sendHeartPulse = async () => {
     soundEngine.playSuccess();
     const next = pulseCount + 1;
+    const msg = SWEET_PULSES[next % SWEET_PULSES.length];
+    const stamp = Date.now();
+    lastSeenAtRef.current = stamp;
     setPulseCount(next);
-    saveProgress({ heartPulses: next });
     setFlyingHeart(true);
-    setToast(SWEET_PULSES[next % SWEET_PULSES.length]);
+    setToast(msg);
     confetti({ particleCount: 30, spread: 50, origin: { y: 0.65 } });
     setTimeout(() => setFlyingHeart(false), 1400);
+
+    await writeNode('bridge', {
+      count: next,
+      lastPulse: { text: msg, at: stamp },
+    });
   };
 
   return (
@@ -64,9 +89,7 @@ export default function DistanceBridgeCard() {
           </span>
         </div>
 
-        {/* Visualisation Lyon <-> Casablanca */}
         <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-4 bg-black/30 rounded-3xl p-5 border border-white/10">
-          {/* Côté Lyon */}
           <div className="text-center md:text-left space-y-1">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blush-200">
               <span>🇫🇷 Lyon • Wiam</span>
@@ -78,7 +101,6 @@ export default function DistanceBridgeCard() {
             <p className="text-[11px] text-white/65">Future Psychologue • 21 ans</p>
           </div>
 
-          {/* Trajectoire animée */}
           <div className="relative py-4 flex flex-col items-center justify-center">
             <div className="w-full h-[2px] bg-gradient-to-r from-blush-400/30 via-blush-300 to-amber-300/30 relative">
               <motion.div
@@ -98,7 +120,7 @@ export default function DistanceBridgeCard() {
                     transition={{ duration: 1.2, ease: 'easeOut' }}
                     className="absolute -top-4 text-xl"
                   >
-                    ��
+                    💖
                   </motion.span>
                 )}
               </AnimatePresence>
@@ -108,7 +130,6 @@ export default function DistanceBridgeCard() {
             </span>
           </div>
 
-          {/* Côté Casablanca */}
           <div className="text-center md:text-right space-y-1">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200">
               <span>Casablanca • Ahmed 🇲🇦</span>
@@ -121,7 +142,6 @@ export default function DistanceBridgeCard() {
           </div>
         </div>
 
-        {/* Bouton d'interaction */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <button
             onClick={sendHeartPulse}

@@ -15,6 +15,7 @@ import {
 import confetti from 'canvas-confetti';
 import { SITE_CONFIG } from '../data/config';
 import { soundEngine } from '../utils/soundEngine';
+import { subscribeNode, writeNode } from '../utils/realtimeSync';
 
 /* ------------------------------------------------------------------ */
 /*  1. Arrière-plan Canvas : Constellation interactive France ↔ Maroc  */
@@ -362,6 +363,13 @@ export default function MemoryGallery() {
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'coverflow'
   const [onlyLiked, setOnlyLiked] = useState(false);
   const [likedIds, setLikedIds] = useState([1, 2]);
+
+  useEffect(() => {
+    const unsub = subscribeNode('likedMemories', (val) => {
+      if (Array.isArray(val)) setLikedIds(val);
+    });
+    return () => unsub();
+  }, []);
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
@@ -371,9 +379,13 @@ export default function MemoryGallery() {
       const exists = prev.includes(id);
       if (!exists) {
         confetti({ particleCount: 25, spread: 45, origin: { y: 0.7 } });
-        return [...prev, id];
+        const next = [...prev, id];
+        writeNode('likedMemories', next);
+        return next;
       }
-      return prev.filter((item) => item !== id);
+      const next = prev.filter((item) => item !== id);
+      writeNode('likedMemories', next);
+      return next;
     });
   };
 
@@ -605,5 +617,6 @@ export default function MemoryGallery() {
     </section>
   );
 }
+
 
 
