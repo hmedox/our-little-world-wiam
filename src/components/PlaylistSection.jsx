@@ -13,8 +13,7 @@ export default function PlaylistSection() {
 
   useEffect(() => {
     const unsub = subscribeNode('playlist', (data) => {
-      if (!data) return;
-      const list = Object.entries(data)
+      const list = Object.entries(data && typeof data === 'object' ? data : {})
         .map(([id, item]) => ({ ...item, id, isCustom: true }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       setSharedTracks(list);
@@ -39,27 +38,15 @@ export default function PlaylistSection() {
       createdAt: Date.now(),
     };
 
-    const tempId = `temp_${Date.now()}`;
-    setSharedTracks((prev) => [{ ...newTrack, id: tempId, isCustom: true }, ...prev]);
+    // Affichage immédiat + envoi garanti (rejoué tant que Firebase n'a pas confirmé)
+    pushNode('playlist', newTrack);
     setTitle('');
     setArtist('');
     confetti({ particleCount: 40, spread: 60, origin: { y: 0.75 } });
-
-    try {
-      const res = await pushNode('playlist', newTrack);
-      if (res?.name) {
-        setSharedTracks((prev) =>
-          prev.map((t) => (t.id === tempId ? { ...t, id: res.name } : t))
-        );
-      }
-    } catch (err) {
-      console.error('Erreur ajout playlist:', err);
-    }
   };
 
   const handleRemoveTrack = (id) => {
     soundEngine.playPop();
-    setSharedTracks((prev) => prev.filter((t) => t.id !== id));
     deleteNode(`playlist/${id}`);
   };
 

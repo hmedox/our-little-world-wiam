@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { soundEngine } from '../utils/soundEngine';
-import { subscribeNode, writeNode, pushNode, deleteNode } from '../utils/realtimeSync';
+import { subscribeNode, writeNode, pushNode, deleteNode, readNode } from '../utils/realtimeSync';
 
 const DATE_IDEAS = {
   distance: [
@@ -70,24 +70,23 @@ export default function CoupleCorner() {
       }
     });
 
-    const unsubBucket = subscribeNode('couple/bucket', async (data) => {
-      if (data === null) {
-        const initialObj = {};
-        DEFAULT_BUCKET.forEach((item) => {
-          initialObj[item.id] = item;
-        });
-        writeNode('couple/bucket', initialObj).catch(() => {});
-        return;
+    // Initialise la liste par défaut une seule fois dans Firebase (jamais après
+    // une suppression volontaire de tous les objectifs).
+    readNode('couple/bucketSeeded').then(async (seeded) => {
+      if (seeded) return;
+      const existing = await readNode('couple/bucket');
+      if (!existing) {
+        DEFAULT_BUCKET.forEach((item) => writeNode(`couple/bucket/${item.id}`, item));
       }
-      if (data && typeof data === 'object') {
-        const list = Object.entries(data)
-          .map(([key, item]) => ({
-            ...item,
-            id: key,
-          }))
-          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        setBucket(list);
-      }
+      writeNode('couple/bucketSeeded', true);
+    });
+
+    const unsubBucket = subscribeNode('couple/bucket', (data) => {
+      const list = Object.entries(data && typeof data === 'object' ? data : {})
+        .filter(([, item]) => item && typeof item === 'object')
+        .map(([key, item]) => ({ ...item, id: key }))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      setBucket(list);
     });
 
     return () => {
@@ -114,7 +113,7 @@ export default function CoupleCorner() {
 
   const handleDateChange = (val) => {
     setTargetDate(val);
-    writeNode('couple/reunionDate', val).catch(() => {});
+    writeNode('couple/reunionDate', val);
   };
 
   const spinDateIdea = () => {
@@ -150,12 +149,7 @@ export default function CoupleCorner() {
     if (nextDone) {
       confetti({ particleCount: 55, spread: 70, origin: { y: 0.75 } });
     }
-    setBucket((prev) =>
-      prev.map((g) => (g.id === item.id ? { ...g, done: nextDone } : g))
-    );
-    if (!item.id.startsWith('temp-')) {
-      writeNode(`couple/bucket/${item.id}/done`, nextDone).catch(() => {});
-    }
+    writeNode(`couple/bucket/${item.id}/done`, nextDone);
   };
 
   const addGoal = (e) => {
@@ -166,12 +160,8 @@ export default function CoupleCorner() {
     soundEngine.playSuccess();
     setNewGoal('');
 
-    const createdAt = Date.now();
-    const tempId = `temp-${createdAt}`;
-    const newItem = { id: tempId, text, done: false, createdAt };
-
-    // Affichage immédiat à l'écran sans attendre le réseau
-    setBucket((prev) => [...prev, newItem]);
+    // Affichage immédiat + envoi garanti vers Firebase (rejoué si le réseau coupe)
+    pushNode('couple/bucket', { text, done: false, createdAt: Date.now() });
     confetti({ particleCount: 35, spread: 55, origin: { y: 0.8 } });
 
     setTimeout(() => {
@@ -180,24 +170,11 @@ export default function CoupleCorner() {
       }
     }, 50);
 
-    // Envoi asynchrone vers Firebase en arrière-plan
-    pushNode('couple/bucket', { text, done: false, createdAt })
-      .then((res) => {
-        if (res?.name) {
-          setBucket((prev) =>
-            prev.map((item) => (item.id === tempId ? { ...item, id: res.name } : item))
-          );
-        }
-      })
-      .catch((err) => console.error('Erreur sync bucket:', err));
   };
 
   const removeGoal = (id) => {
     soundEngine.playPop();
-    setBucket((prev) => prev.filter((item) => item.id !== id));
-    if (!id.startsWith('temp-')) {
-      deleteNode(`couple/bucket/${id}`);
-    }
+    deleteNode(`couple/bucket/${id}`);
   };
 
   const completedCount = bucket.filter((b) => b.done).length;

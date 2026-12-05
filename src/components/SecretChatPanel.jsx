@@ -26,8 +26,7 @@ export default function SecretChatPanel({ externalOpen = false, onCloseExternal 
 
   useEffect(() => {
     const unsub = subscribeNode('secretChat', (data) => {
-      if (!data) return;
-      const list = Object.entries(data)
+      const list = Object.entries(data && typeof data === 'object' ? data : {})
         .map(([id, m]) => ({ ...m, id }))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       setMessages(list);
@@ -67,25 +66,11 @@ export default function SecretChatPanel({ externalOpen = false, onCloseExternal 
       time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
       createdAt: Date.now(),
     };
-    const tempId = `temp_${Date.now()}`;
-
-    setMessages((prev) => [...prev, { ...msgObj, id: tempId }]);
     setText('');
-
-    try {
-      const res = await pushNode('secretChat', msgObj);
-      if (res?.name) {
-        setMessages((prev) =>
-          prev.map((m) => (m.id === tempId ? { ...m, id: res.name } : m))
-        );
-      }
-    } catch (err) {
-      console.error('Erreur envoi message secret:', err);
-    }
+    pushNode('secretChat', msgObj);
   };
 
   const handleDeleteMsg = (id) => {
-    setMessages((prev) => prev.filter((m) => m.id !== id));
     deleteNode(`secretChat/${id}`);
   };
 

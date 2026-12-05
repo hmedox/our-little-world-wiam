@@ -136,12 +136,9 @@ export default function WiamMediaCarousel() {
     setSaving(true);
     setUploadError('');
     try {
-      const addedList = [];
       for (const file of selectedFiles) {
-        const saved = await addCustomMedia({ file, title, note });
-        addedList.push({ ...saved, isCustom: true });
+        await addCustomMedia({ file, title, note });
       }
-      setCustomItems((prev) => [...addedList, ...prev]);
       setCurrentIndex(0);
       soundEngine.playSuccess();
       confetti({ particleCount: 80, spread: 75, origin: { y: 0.7 } });
@@ -161,7 +158,6 @@ export default function WiamMediaCarousel() {
   const handleDelete = async (id) => {
     soundEngine.playPop();
     await deleteCustomMedia(id);
-    setCustomItems((prev) => prev.filter((item) => item.id !== id));
     setCurrentIndex(0);
   };
 

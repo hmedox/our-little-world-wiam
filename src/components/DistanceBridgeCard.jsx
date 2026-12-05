@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plane, HeartHandshake, Sparkles, Clock } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { soundEngine } from '../utils/soundEngine';
-import { subscribeNode, writeNode } from '../utils/realtimeSync';
+import { subscribeNode, writeNode, serverIncrement } from '../utils/realtimeSync';
 
 const SWEET_PULSES = [
   "Signal Lyon → Casablanca : « Tu me manques déjà, ma Lova 💖 »",
@@ -70,10 +70,9 @@ export default function DistanceBridgeCard() {
     confetti({ particleCount: 30, spread: 50, origin: { y: 0.65 } });
     setTimeout(() => setFlyingHeart(false), 1400);
 
-    await writeNode('bridge', {
-      count: next,
-      lastPulse: { text: msg, at: stamp },
-    });
+    // Incrément atomique côté serveur : les battements simultanés s'additionnent
+    writeNode('bridge/count', serverIncrement(1));
+    writeNode('bridge/lastPulse', { text: msg, at: stamp });
   };
 
   return (
