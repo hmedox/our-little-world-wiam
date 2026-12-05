@@ -109,11 +109,13 @@ export async function flushOutbox() {
         break; // réseau indisponible : on réessaiera plus tard
       }
       if (!res.ok && (res.status >= 500 || res.status === 429)) break;
+      if (hasServerValue(op.value)) writeGeneration++;
       if (!res.ok) console.warn(`Firebase a refusé ${op.type} ${op.path} (${res.status})`);
       // Écriture confirmée : on l'applique à la copie serveur pour éviter tout clignotement
       // (les incréments serveur arriveront par le flux temps réel).
       if (res.ok && !hasServerValue(op.value)) {
         serverTree = applyAt(serverTree, splitPath(op.path), op);
+        writeGeneration++;
         persistTree();
       }
       outbox.shift();
@@ -186,18 +188,20 @@ function overlay(path, serverValue) {
 /* ------------------------------------------------------------------ */
 /*  Lecture & abonnements                                              */
 /*                                                                     */
-/*  Firebase REST est servi en HTTP/1.1 : un navigateur n'ouvre que 6  */
-/*  connexions simultanées par serveur. Avec un flux SSE par section,  */
-/*  toutes les connexions étaient occupées et les lectures/écritures   */
-/*  restaient bloquées. On utilise donc UN SEUL flux pour toute la     */
-/*  base, partagé par toutes les sections.                             */
+/*  Firebase REST est en HTTP/1.1 : le navigateur partage 6 connexions */
+/*  par serveur entre TOUS les onglets. Les flux permanents (SSE)      */
+/*  finissaient par occuper toutes les places et bloquer lectures et   */
+/*  écritures. On n'utilise donc plus aucune connexion permanente :    */
+/*  chaque onglet relit toute la base en une requête courte toutes les */
+/*  ~2,5 s, et la connexion est libérée aussitôt.                      */
 /* ------------------------------------------------------------------ */
 
 const TREE_KEY = 'wiam_rtdb_v2_tree';
+const POLL_VISIBLE_MS = 2500;
+const POLL_HIDDEN_MS = 8000;
+
 let serverTree = lsGet(TREE_KEY); // dernière copie connue de la base
-let liveConnected = false;
-let eventSource = null;
-let reconnectTimer = null;
+let writeGeneration = 0; // incrémenté à chaque écriture confirmée
 const subscribers = new Set(); // { path, onData }
 
 let persistTimer = null;
@@ -214,58 +218,17 @@ function notifyAll() {
   subscribers.forEach((sub) => sub.onData(viewOf(sub.path)));
 }
 
-/** Applique une valeur serveur reçue à `path` dans la copie locale. */
-function applyServer(path, data, merge = false) {
-  const parts = splitPath(path);
-  if (merge && data && typeof data === 'object') {
-    Object.entries(data).forEach(([k, v]) => {
-      serverTree = applyAt(serverTree, [...parts, k], { type: 'set', value: v });
-    });
-  } else {
-    serverTree = applyAt(serverTree, parts, { type: 'set', value: data });
-  }
-  persistTree();
-}
-
-function connectLive() {
-  if (eventSource || typeof EventSource === 'undefined') return;
-  try {
-    eventSource = new EventSource(`${FIREBASE_DB_URL}/.json`);
-  } catch {
-    eventSource = null;
-    return;
-  }
-  const handle = (merge) => (e) => {
-    try {
-      const { path, data } = JSON.parse(e.data);
-      liveConnected = true;
-      applyServer(path, data, merge);
-      notifyAll();
-    } catch {}
-  };
-  eventSource.addEventListener('put', handle(false));
-  eventSource.addEventListener('patch', handle(true));
-  const restart = () => {
-    liveConnected = false;
-    if (eventSource) eventSource.close();
-    eventSource = null;
-    clearTimeout(reconnectTimer);
-    reconnectTimer = setTimeout(connectLive, 3000);
-  };
-  eventSource.addEventListener('cancel', restart);
-  eventSource.addEventListener('auth_revoked', restart);
-  eventSource.onerror = () => {
-    liveConnected = false;
-    if (eventSource && eventSource.readyState === 2) restart(); // CLOSED
-  };
-}
-
-/** Lecture ponctuelle d'un chemin (une seule requête). */
+/** Lit `path` sur le serveur et met à jour la copie locale. */
 async function fetchServer(path) {
+  const gen = writeGeneration;
   try {
-    const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {}, 12000);
+    const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {}, 10000);
     if (!res.ok) return false;
-    applyServer(path, await res.json());
+    const data = await res.json();
+    // Une écriture a été confirmée pendant la lecture : réponse peut-être périmée.
+    if (gen !== writeGeneration) return false;
+    serverTree = applyAt(serverTree, splitPath(path), { type: 'set', value: data });
+    persistTree();
     return true;
   } catch {
     return false;
@@ -273,26 +236,35 @@ async function fetchServer(path) {
 }
 
 let polling = false;
-/** Secours si le flux temps réel est coupé : relit toute la base en 1 requête. */
-async function pollIfOffline() {
-  if (liveConnected || polling || subscribers.size === 0) return;
+async function pollNow() {
+  if (polling) return;
   polling = true;
   try {
-    if (await fetchServer('')) notifyAll();
+    await flushOutbox();
+    if (subscribers.size && (await fetchServer(''))) notifyAll();
   } finally {
     polling = false;
   }
 }
 
+let pollTimer = null;
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  pollTimer = setTimeout(async () => {
+    await pollNow();
+    schedulePoll();
+  }, hidden ? POLL_HIDDEN_MS : POLL_VISIBLE_MS);
+}
+
 function resync() {
-  connectLive();
-  flushOutbox();
-  pollIfOffline();
+  pollNow();
+  schedulePoll();
 }
 
 export async function readNode(path) {
   path = normPath(path);
-  if (!liveConnected) await fetchServer(path);
+  await fetchServer(path);
   return viewOf(path);
 }
 
@@ -300,7 +272,7 @@ export function subscribeNode(path, onData) {
   const sub = { path: normPath(path), onData };
   subscribers.add(sub);
   onData(viewOf(sub.path)); // affichage immédiat depuis la dernière copie connue
-  connectLive();
+  if (subscribers.size === 1) resync();
   return () => {
     subscribers.delete(sub);
   };
@@ -386,7 +358,7 @@ if (typeof window !== 'undefined') {
   migrateLegacyLocalData();
   flushOutbox();
   window.addEventListener('online', resync);
-  setInterval(resync, 5000);
+  window.addEventListener('focus', resync);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') resync();
   });
