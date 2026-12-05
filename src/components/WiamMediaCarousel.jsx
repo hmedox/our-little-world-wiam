@@ -17,7 +17,11 @@ import {
 import confetti from 'canvas-confetti';
 import { SITE_CONFIG } from '../data/config';
 import { SITE_VIDEOS } from '../data/videos';
-import { getAllCustomMedia, addCustomMedia, deleteCustomMedia } from '../utils/mediaStore';
+import {
+  subscribeToCustomMedia,
+  addCustomMedia,
+  deleteCustomMedia,
+} from '../utils/mediaStore';
 import { soundEngine } from '../utils/soundEngine';
 
 const ROTATION_STORAGE_KEY = 'wiam_video_rotations_v1';
@@ -29,7 +33,6 @@ export default function WiamMediaCarousel() {
   const [autoScroll, setAutoScroll] = useState(true);
   const [showModal, setShowModal] = useState(false);
 
-  // Mémorise l'angle de rotation (0, -90, 90, 180) pour chaque vidéo/photo
   const [rotations, setRotations] = useState(() => {
     try {
       const saved = localStorage.getItem(ROTATION_STORAGE_KEY);
@@ -43,6 +46,7 @@ export default function WiamMediaCarousel() {
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   const fileInputRef = useRef(null);
   const frameRef = useRef(null);
@@ -86,10 +90,12 @@ export default function WiamMediaCarousel() {
     })),
   ];
 
+  // Écoute temps réel des ajouts de Wiam et Ahmed
   useEffect(() => {
-    getAllCustomMedia()
-      .then((items) => setCustomItems(items.map((i) => ({ ...i, isCustom: true }))))
-      .catch((err) => console.error('Erreur chargement médias:', err));
+    const unsubscribe = subscribeToCustomMedia((items) => {
+      setCustomItems(items.map((i) => ({ ...i, isCustom: true })));
+    });
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -120,6 +126,7 @@ export default function WiamMediaCarousel() {
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+    setUploadError('');
     setSelectedFiles(files);
   };
 
@@ -127,6 +134,7 @@ export default function WiamMediaCarousel() {
     e.preventDefault();
     if (selectedFiles.length === 0) return;
     setSaving(true);
+    setUploadError('');
     try {
       const addedList = [];
       for (const file of selectedFiles) {
@@ -144,6 +152,7 @@ export default function WiamMediaCarousel() {
       setShowModal(false);
     } catch (err) {
       console.error('Erreur sauvegarde média:', err);
+      setUploadError("L'envoi a échoué. Vérifie ta connexion et réessaie ✨");
     } finally {
       setSaving(false);
     }
@@ -156,7 +165,6 @@ export default function WiamMediaCarousel() {
     setCurrentIndex(0);
   };
 
-  // Lorsque la vidéo pivote de ±90°, on inverse sa largeur et sa hauteur pour épouser le cadre 16:9
   const rotatedStyle = isSideways
     ? {
         width: `${frameSize.height}px`,
@@ -178,16 +186,17 @@ export default function WiamMediaCarousel() {
               <Sparkles className="w-4 h-4" /> Le Mur Vivant ({builtInVideos.length + customItems.filter((i) => i.type === 'video').length} vidéo(s))
             </span>
             <h2 className="font-handwriting text-4xl font-bold text-white drop-shadow">
-              Nos photos & vidéos en mode cinéma
+              Nos photos & vidéos en direct
             </h2>
             <p className="text-xs sm:text-sm text-white/80 mt-1">
-              Clique sur « Pivoter 90° » en haut à droite d'une vidéo si elle est filmée à l'horizontale 💕
+              Synchronisé en temps réel entre Lyon 🇫🇷 et Casablanca 🇲🇦 💕
             </p>
           </div>
 
           <button
             onClick={() => {
               soundEngine.playPop();
+              setUploadError('');
               setShowModal(true);
             }}
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 hover:from-blush-600 hover:to-pink-600 text-white text-sm font-bold shadow-md transition transform hover:-translate-y-0.5 shrink-0"
@@ -199,7 +208,6 @@ export default function WiamMediaCarousel() {
 
         {activeSlide && (
           <div className="relative rounded-3xl overflow-hidden bg-black/60 border border-white/15 shadow-inner">
-            {/* Cadre Paysage 16:9 */}
             <div
               ref={frameRef}
               className="relative aspect-video w-full max-h-[540px] flex items-center justify-center overflow-hidden bg-black"
@@ -244,7 +252,6 @@ export default function WiamMediaCarousel() {
                 </motion.div>
               </AnimatePresence>
 
-              {/* Badges haut gauche */}
               <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
                 <span className="px-3 py-1 rounded-full bg-black/70 backdrop-blur-md text-xs font-bold text-blush-200 border border-white/15 flex items-center gap-1">
                   {activeSlide.type === 'video' ? <Film className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
@@ -252,16 +259,15 @@ export default function WiamMediaCarousel() {
                 </span>
                 {activeSlide.isCustom && (
                   <span className="px-3 py-1 rounded-full bg-blush-500 text-white text-xs font-bold shadow-sm">
-                    Ajouté par Wiam ✨
+                    Partagé en direct ✨
                   </span>
                 )}
               </div>
 
-              {/* Bouton Pivoter 90° en haut à droite */}
               <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
                 <button
                   onClick={handleRotate}
-                  title="Faire pivoter de 90° pour mettre la vidéo à l'horizontale"
+                  title="Faire pivoter de 90°"
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blush-500/85 hover:bg-blush-500 backdrop-blur-md text-xs font-bold text-white border border-white/25 shadow-lg transition"
                 >
                   <RotateCw className="w-3.5 h-3.5" />
@@ -351,14 +357,13 @@ export default function WiamMediaCarousel() {
         </div>
       </div>
 
-      {/* Modale d'ajout multiple */}
       <AnimatePresence>
         {showModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setShowModal(false)}
+            onClick={() => !saving && setShowModal(false)}
             className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
           >
             <motion.div
@@ -369,7 +374,7 @@ export default function WiamMediaCarousel() {
               className="bg-[#1b0812]/95 text-white rounded-3xl p-6 sm:p-8 max-w-md w-full border border-white/20 shadow-2xl space-y-5 relative"
             >
               <button
-                onClick={() => setShowModal(false)}
+                onClick={() => !saving && setShowModal(false)}
                 className="absolute top-5 right-5 p-2 rounded-full bg-white/10 text-white hover:bg-white/20"
               >
                 <X className="w-4 h-4" />
@@ -380,7 +385,7 @@ export default function WiamMediaCarousel() {
                   Ajouter des souvenirs ✨
                 </h3>
                 <p className="text-xs text-white/75">
-                  Tu peux sélectionner une ou plusieurs photos/vidéos à la fois !
+                  Visible instantanément sur les deux écrans (Lyon & Casa) !
                 </p>
               </div>
 
@@ -413,7 +418,7 @@ export default function WiamMediaCarousel() {
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ex: Nos retrouvailles à Casablanca 🇲🇦"
+                    placeholder="Ex: Petit coucou de Lyon 🇫🇷"
                     className="w-full px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:border-blush-400"
                   />
                 </div>
@@ -424,17 +429,21 @@ export default function WiamMediaCarousel() {
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ex: Pour ma Wiam ❤️"
+                    placeholder="Ex: Pour mon Ahmed ❤️"
                     className="w-full px-4 py-2.5 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:border-blush-400"
                   />
                 </div>
+
+                {uploadError && (
+                  <p className="text-xs font-semibold text-rose-400">{uploadError}</p>
+                )}
 
                 <button
                   type="submit"
                   disabled={selectedFiles.length === 0 || saving}
                   className="w-full py-3 rounded-full bg-gradient-to-r from-blush-500 to-pink-500 disabled:opacity-50 text-white font-bold text-sm shadow-lg transition"
                 >
-                  {saving ? 'Ajout en cours...' : 'Ajouter'}
+                  {saving ? 'Envoi en cours sur le cloud...' : 'Publier en direct 💖'}
                 </button>
               </form>
             </motion.div>
@@ -444,6 +453,3 @@ export default function WiamMediaCarousel() {
     </section>
   );
 }
-
-
-
