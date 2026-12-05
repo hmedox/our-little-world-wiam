@@ -1,8 +1,18 @@
 ﻿const FIREBASE_DB_URL = 'https://our-little-world-wiam-default-rtdb.europe-west1.firebasedatabase.app';
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function readNode(path) {
   try {
-    const res = await fetch(`${FIREBASE_DB_URL}/${path}.json?t=${Date.now()}`);
+    const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json?t=${Date.now()}`);
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -11,7 +21,7 @@ export async function readNode(path) {
 }
 
 export async function writeNode(path, value) {
-  const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
+  const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(value),
@@ -21,7 +31,7 @@ export async function writeNode(path, value) {
 }
 
 export async function pushNode(path, value) {
-  const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
+  const res = await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(value),
@@ -31,9 +41,11 @@ export async function pushNode(path, value) {
 }
 
 export async function deleteNode(path) {
-  await fetch(`${FIREBASE_DB_URL}/${path}.json`, {
-    method: 'DELETE',
-  });
+  try {
+    await fetchWithTimeout(`${FIREBASE_DB_URL}/${path}.json`, {
+      method: 'DELETE',
+    });
+  } catch {}
 }
 
 export function subscribeNode(path, onData, pollMs = 4000) {
@@ -41,7 +53,7 @@ export function subscribeNode(path, onData, pollMs = 4000) {
 
   const refresh = async () => {
     const data = await readNode(path);
-    onData(data);
+    if (data !== undefined) onData(data);
   };
 
   refresh();

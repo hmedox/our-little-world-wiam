@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CalendarHeart,
@@ -52,10 +52,11 @@ export default function CoupleCorner() {
   const [dateMode, setDateMode] = useState('distance');
   const [currentIdea, setCurrentIdea] = useState(DATE_IDEAS.distance[0]);
   const [spinning, setSpinning] = useState(false);
+  const spinningRef = useRef(false);
 
   const [bucket, setBucket] = useState(DEFAULT_BUCKET);
   const [newGoal, setNewGoal] = useState('');
-  const [addingGoal, setAddingGoal] = useState(false);
+  const bucketListRef = useRef(null);
 
   useEffect(() => {
     const unsubDate = subscribeNode('couple/reunionDate', (val) => {
@@ -63,7 +64,7 @@ export default function CoupleCorner() {
     });
 
     const unsubIdea = subscribeNode('couple/latestIdea', (val) => {
-      if (val?.text && !spinning) {
+      if (val?.text && !spinningRef.current) {
         setCurrentIdea(val.text);
         if (val.mode) setDateMode(val.mode);
       }
@@ -75,8 +76,7 @@ export default function CoupleCorner() {
         DEFAULT_BUCKET.forEach((item) => {
           initialObj[item.id] = item;
         });
-        await writeNode('couple/bucket', initialObj);
-        setBucket(DEFAULT_BUCKET);
+        writeNode('couple/bucket', initialObj).catch(() => {});
         return;
       }
       if (data && typeof data === 'object') {
@@ -95,7 +95,7 @@ export default function CoupleCorner() {
       unsubIdea();
       unsubBucket();
     };
-  }, [spinning]);
+  }, []);
 
   useEffect(() => {
     const calc = () => {
@@ -112,37 +112,39 @@ export default function CoupleCorner() {
     return () => clearInterval(id);
   }, [targetDate]);
 
-  const handleDateChange = async (val) => {
+  const handleDateChange = (val) => {
     setTargetDate(val);
-    await writeNode('couple/reunionDate', val);
+    writeNode('couple/reunionDate', val).catch(() => {});
   };
 
   const spinDateIdea = () => {
-    if (spinning) return;
+    if (spinningRef.current) return;
     soundEngine.playPop();
+    spinningRef.current = true;
     setSpinning(true);
     const pool = DATE_IDEAS[dateMode];
     let ticks = 0;
     let finalChoice = pool[0];
-    const interval = setInterval(async () => {
+    const interval = setInterval(() => {
       finalChoice = pool[Math.floor(Math.random() * pool.length)];
       setCurrentIdea(finalChoice);
       ticks++;
       if (ticks >= 10) {
         clearInterval(interval);
+        spinningRef.current = false;
         setSpinning(false);
         soundEngine.playSuccess();
         confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
-        await writeNode('couple/latestIdea', {
+        writeNode('couple/latestIdea', {
           text: finalChoice,
           mode: dateMode,
           updatedAt: Date.now(),
-        });
+        }).catch(() => {});
       }
     }, 75);
   };
 
-  const toggleGoal = async (item) => {
+  const toggleGoal = (item) => {
     soundEngine.playPop();
     const nextDone = !item.done;
     if (nextDone) {
@@ -151,31 +153,51 @@ export default function CoupleCorner() {
     setBucket((prev) =>
       prev.map((g) => (g.id === item.id ? { ...g, done: nextDone } : g))
     );
-    await writeNode(`couple/bucket/${item.id}/done`, nextDone);
-  };
-
-  const addGoal = async (e) => {
-    e.preventDefault();
-    if (!newGoal.trim() || addingGoal) return;
-    setAddingGoal(true);
-    soundEngine.playSuccess();
-    const text = newGoal.trim();
-    setNewGoal('');
-    try {
-      await pushNode('couple/bucket', {
-        text,
-        done: false,
-        createdAt: Date.now(),
-      });
-    } finally {
-      setAddingGoal(false);
+    if (!item.id.startsWith('temp-')) {
+      writeNode(`couple/bucket/${item.id}/done`, nextDone).catch(() => {});
     }
   };
 
-  const removeGoal = async (id) => {
+  const addGoal = (e) => {
+    e.preventDefault();
+    const text = newGoal.trim();
+    if (!text) return;
+
+    soundEngine.playSuccess();
+    setNewGoal('');
+
+    const createdAt = Date.now();
+    const tempId = `temp-${createdAt}`;
+    const newItem = { id: tempId, text, done: false, createdAt };
+
+    // Affichage immédiat à l'écran sans attendre le réseau
+    setBucket((prev) => [...prev, newItem]);
+    confetti({ particleCount: 35, spread: 55, origin: { y: 0.8 } });
+
+    setTimeout(() => {
+      if (bucketListRef.current) {
+        bucketListRef.current.scrollTop = bucketListRef.current.scrollHeight;
+      }
+    }, 50);
+
+    // Envoi asynchrone vers Firebase en arrière-plan
+    pushNode('couple/bucket', { text, done: false, createdAt })
+      .then((res) => {
+        if (res?.name) {
+          setBucket((prev) =>
+            prev.map((item) => (item.id === tempId ? { ...item, id: res.name } : item))
+          );
+        }
+      })
+      .catch((err) => console.error('Erreur sync bucket:', err));
+  };
+
+  const removeGoal = (id) => {
     soundEngine.playPop();
     setBucket((prev) => prev.filter((item) => item.id !== id));
-    await deleteNode(`couple/bucket/${id}`);
+    if (!id.startsWith('temp-')) {
+      deleteNode(`couple/bucket/${id}`);
+    }
   };
 
   const completedCount = bucket.filter((b) => b.done).length;
@@ -341,7 +363,7 @@ export default function CoupleCorner() {
               </span>
             </div>
 
-            <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+            <div ref={bucketListRef} className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
               {bucket.map((item) => (
                 <div
                   key={item.id}
@@ -390,11 +412,11 @@ export default function CoupleCorner() {
             />
             <button
               type="submit"
-              disabled={!newGoal.trim() || addingGoal}
+              disabled={!newGoal.trim()}
               className="relative z-20 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-blush-500 hover:bg-blush-600 disabled:opacity-40 text-white text-xs font-bold shadow-md transition shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>{addingGoal ? '...' : 'Ajouter'}</span>
+              <span>Ajouter</span>
             </button>
           </form>
         </div>
@@ -402,4 +424,3 @@ export default function CoupleCorner() {
     </section>
   );
 }
-
